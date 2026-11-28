@@ -276,7 +276,7 @@ export function LandingPage() {
               {
                 n: "02",
                 t: "See",
-                b: "A leaf photo is scored for early blight, late blight and leaf miner, with lesion severity.",
+                b: "A leaf photo is scored for early blight, late blight and Septoria leaf spot, with lesion severity.",
                 cls: "bg-gradient-to-br from-[#2d6e3f] to-leaf text-ink sm:-translate-y-8",
               },
               {

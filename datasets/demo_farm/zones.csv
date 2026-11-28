@@ -1,0 +1,7 @@
+zone_id,label,state,health_score,soil_moisture_pct,disease_probability_pct,soil,condition,recommended_action,reasoning
+Z1,Zone A1,healthy,92,58,8,Loam; pH 6.4,"Vigorous vegetative growth, uniform canopy",Continue current drip schedule,No stress indicators; moisture within optimal band for vegetative crop growth.
+Z2,Zone A2,healthy,88,55,11,Loam; pH 6.3,"Healthy, slight canopy thinning on east edge",Monitor east edge at next scouting round,Edge effect from wind exposure; no pathogen evidence recorded.
+Z3,Zone B1,disease,54,79,74,Loam; pH 6.0; waterlogging risk,"Circular brown lesions on lower leaves, concentric rings",Scout intensively; consult local advisory before any spray decision,Lesion morphology + humidity 91% + rainfall in last 48h activates Early Blight environmental-risk rules.
+Z4,Zone B2,stress,68,31,19,Loam; pH 6.1; low water-holding,"Midday wilting, leaf curl without lesions",Increase drip run-time by 15 min in this block,Wilting without lesion evidence + low moisture -> water-stress branch preferred over disease branch.
+Z5,Zone C1,irrigation,80,71,22,Loam; pH 6.2; drip header line,"Recently irrigated block, elevated surface moisture",Skip next cycle to avoid saturation,High soil moisture + rainfall raises root-disease risk (Rule #027).
+Z6,Zone C2,healthy,86,52,13,Loam; pH 6.3,"Uniform stand, good flowering initiation",No action required,All monitored indicators inside expected range for growth stage.

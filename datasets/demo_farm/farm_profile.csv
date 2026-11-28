@@ -1,0 +1,24 @@
+field,value
+farm_name,"Field Demonstration Plot, North Block"
+farmer,Participating Grower
+location,Agricultural Plot Alpha
+coordinates,"20.0110° N, 73.7903° E"
+size_acres,2.5
+crop,Multi-Crop / Horticulture
+variety,Atharva-8021 / Hybrid
+sowing_date,2026-06-02
+growth_stage,Vegetative
+soil,Medium black loam; pH 6.2; Moisture HIGH
+irrigation,Drip
+fertilizer,Basal DAP + weekly 19:19:19 fertigation
+previous_crop,Onion (Rabi)
+disease_history,"Early Blight (last season, moderate)"
+historical_yield,2.4 t/acre (last cycle)
+estimated_yield_t_per_acre,2.8
+health_score,84
+risk_score,38
+current_temp_c,27
+current_humidity_pct,91
+rain_last_48h,Yes (last 48h)
+wind_kmh,9
+uv_index,6

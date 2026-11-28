@@ -1,0 +1,6 @@
+recommendation,priority,reason,source
+Reduce evening irrigation in Zone C1,water,Soil moisture HIGH + 22mm rainfall recorded. Saturation raises root-disease risk (Rule #027).,Agricultural Rule
+Intensive disease scouting in Zone B1,critical,Neuro-symbolic pipeline reached Early Blight at 91% combined confidence in this zone.,ML Model
+Postpone any planned spray by 24h,warning,Rain probability 72% this evening. Rule #052 blocks spray recommendations before rainfall.,Weather API
+Hold nitrogen at current fertigation rate,healthy,Vegetative-stage requirement already met; additional N is not predicted to increase yield.,Research Literature
+Whitefly monitoring on field borders,warning,Warm humid window is favourable for vector build-up; no infestation currently recorded.,Research Literature

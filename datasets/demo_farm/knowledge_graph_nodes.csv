@@ -1,0 +1,12 @@
+node_id,label,type
+crop,Field Crops (Multi-Crop),crop
+earlyblight,Early Blight,disease
+septoria,Septoria Leaf Spot,disease
+lesion,Brown Lesions,symptom
+humidity,High Humidity,weather
+rain,Recent Rainfall,weather
+soil,Black Loam; pH 6.2,soil
+drip,Drip Irrigation,treatment
+stage,Vegetative Stage,stage
+whitefly,Whitefly,pest
+obs,Farmer Observation,farmer

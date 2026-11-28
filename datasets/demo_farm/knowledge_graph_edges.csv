@@ -1,0 +1,13 @@
+from,to,relation,from_farmer
+crop,earlyblight,susceptible_to,false
+crop,septoria,susceptible_to,false
+earlyblight,lesion,produces,false
+earlyblight,humidity,favoured_by,false
+earlyblight,rain,associated_with,false
+soil,crop,supports_crop,false
+crop,drip,requires_water_via,false
+stage,earlyblight,affects_risk,false
+whitefly,crop,pest_of,false
+obs,humidity,observed_condition,true
+obs,lesion,observed_symptom,true
+obs,rain,observed_condition,true

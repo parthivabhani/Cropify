@@ -2,13 +2,14 @@
 
 Data used to build, test and demonstrate Cropify. Each folder lists its source and licence.
 
-| Folder                 | What it is                                                         | Used for in Cropify                                  |
-| ---------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
-| `crop_recommendation/` | 2,200 soil and climate records labelled with a suitable crop       | Typical N, P, K, pH and climate ranges for the twin  |
-| `leaf_images/`         | 60 tomato leaf photos from PlantVillage, 15 per class              | Disease Doctor demonstrations and classifier testing |
-| `weather/`             | Hourly and daily weather at Selu, near Nagpur, 6 Jul to 2 Nov 2026 | Weather inputs for the reasoning rules               |
-| `soil/`                | Soil profile at Selu from SoilGrids, four depths                   | Baseline soil properties for the farm twin           |
-| `reasoning_engine/`    | Rule base, scenario results and the 10,000-state evaluation        | Reproducing the results reported in the thesis       |
+| Folder                 | What it is                                                         | Used for in Cropify                                           |
+| ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `crop_recommendation/` | 2,200 soil and climate records labelled with a suitable crop       | Typical N, P, K, pH and climate ranges for the twin           |
+| `leaf_images/`         | 60 tomato leaf photos from PlantVillage, 15 per class              | Disease Doctor demonstrations and classifier testing          |
+| `weather/`             | Hourly and daily weather at Selu, near Nagpur, 6 Jul to 2 Nov 2026 | Weather inputs for the reasoning rules                        |
+| `soil/`                | Soil profile at Selu from SoilGrids, four depths                   | Baseline soil properties for the farm twin                    |
+| `reasoning_engine/`    | Rule base, scenario results and the 10,000-state evaluation        | Reproducing the results reported in the thesis                |
+| `demo_farm/`           | The demonstration farm shown in the Cropify website                | Farm profile, zones, timeline and advice behind the app pages |
 
 ## crop_recommendation/
 
@@ -60,3 +61,21 @@ Produced by running Cropify's reasoning engine (`src/lib/reasoning-engine.ts`).
 - `evaluation_states.csv`: the 10,000 field states from the randomised evaluation (fixed seed 42), with each state's inputs, the classifier probabilities, the result after the rules, the diagnosis, the rules that fired, any blocked actions and whether a spray was recommended.
 
 These reproduce the reported results: the diagnosis changed in 871 states (8.7%), a spray veto applied in 3,637 states, and no spray was recommended in any of them.
+
+## demo_farm/
+
+The sample data behind the demonstration farm shown on the Cropify website (Farm Twin, Crop Intelligence, Weather, History and Reports pages). It is exported from `src/lib/agri-data.ts`, so the files and the website always match.
+
+| File                                                     | Contents                                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `farm_profile.csv`                                       | Farm details: location, size, crop, variety, sowing date, soil, irrigation, fertiliser and current scores |
+| `zones.csv`                                              | The six management zones with health score, soil moisture, disease probability, condition and advice      |
+| `health_breakdown.csv`                                   | The farm health indicators (disease, water, nutrient, weather and pest risk, growth)                      |
+| `weekly_weather.csv`                                     | The seven-day weather shown on the dashboard                                                              |
+| `yield_history.csv`                                      | Actual and predicted yield for past Kharif and Rabi seasons                                               |
+| `field_timeline.csv`                                     | Dated events from planting to the disease episode and its outcome                                         |
+| `recommendations.csv`                                    | Current recommendations with priority, reason and source                                                  |
+| `knowledge_graph_nodes.csv`, `knowledge_graph_edges.csv` | The knowledge graph: entities and their relations, with farmer-reported links marked                      |
+| `interview_questionnaire.csv`                            | The 25 farmer interview questions in Hinglish, in two sections                                            |
+
+To change the demonstration farm, edit `src/lib/agri-data.ts` and export the files again.

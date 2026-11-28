@@ -1,0 +1,9 @@
+date_2026,event,description,source
+02 Jun,Crop planted,Crop cultivar Atharva-8021 transplanted across 2.5 acres,Farmer Interview
+14 Jun,Fertilizer,Basal DAP applied; weekly 19:19:19 fertigation begins,Farmer Interview
+28 Jun,Weather event,"48h continuous rainfall, humidity peaked at 93%",Weather API
+30 Jun,Farmer observation,Lower-canopy leaf spotting noticed in the north-west block,Farmer Interview
+01 Jul,Disease detected,Vision model flagged Early Blight lesions in Zone B1 (82%),ML Model
+01 Jul,AI recommendation,Canopy-drying strategy issued; spray postponed by rain constraint,Agricultural Rule
+03 Jul,Irrigation,Evening drip cycle reduced in Zone C1 to limit saturation,Field Observation
+05 Jul,Outcome,Lesion spread contained to Zone B1; health score recovered 54 -> 61,Field Observation
