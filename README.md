@@ -1,54 +1,76 @@
 # Cropify
 
-**Neuro-symbolic reasoning for intelligent crop production across diverse crops.**
+**A neuro-symbolic digital twin for explainable, safety-constrained crop disease advice on smallholder farms.**
 
-Cropify keeps a living digital twin of agricultural farm plots. A 7-in-1 soil probe reports what's happening in the root zone, a computer vision model reads foliage photos across multiple crop types for foliar diseases, and a layer of formal agronomy rules checks every suggestion — re-weighting the model's confidence and vetoing unsafe actions — before any advice reaches the farmer.
+**Live app:** [getcropify.vercel.app](https://getcropify.vercel.app) · **Poster:** [Cropify_Poster.pdf](Cropify_Poster.pdf)
 
-> Autonomous neuro-symbolic digital twin system for precision agriculture across diverse crops and farm plots. Ground-truth empirical calibration validated through multi-plot field trials.
-
----
+Cropify keeps a living digital twin of a farm plot. A low-cost soil sensor reports what is happening in the root zone, a vision model reads leaf photos for disease, and a layer of explicit agronomy rules checks every suggestion before it reaches the farmer. The rules re-weight the model's confidence using the weather and soil, block actions that would be unsafe or wasteful, and explain each decision step by step. The whole app is available in English, Hindi and Marathi.
 
 ## How it works
 
-| Loop       | What it does                                                                                                                                                    |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sense**  | A 7-in-1 Modbus RS485 probe streams moisture, temperature, pH, EC and N-P-K from the root zone.                                                                 |
-| **See**    | A leaf photo is scored for early blight, late blight, septoria and leaf miner, with lesion severity.                                                            |
-| **Reason** | Symbolic agronomy rules (weather windows, spray intervals, nitrogen limits) re-weight the neural prediction and block actions that would be wasteful or unsafe. |
+| Step       | What it does                                                                                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sense**  | A sensor node (Arduino Uno, 7-in-1 RS485 soil probe over Modbus RTU, capacitive moisture probe, DHT22, ESP8266) sends a validated reading every 30 minutes. |
+| **See**    | A leaf photo is scored for early blight, late blight and Septoria leaf spot, with the lesions marked and their severity estimated.                          |
+| **Reason** | Evidence rules re-weight the classifier's probabilities using field context. Veto rules block unsafe actions, whatever the diagnosis says.                  |
+| **Advise** | The farmer sees the diagnosis, the recommended actions, anything that was blocked and why, and a plain-language message in their language.                  |
 
-The decision flow is: **digital twin → ML prediction → rule validation → scenario simulation → explainable advice.**
+The decision flow is: **digital twin → neural prediction → rule validation → safety vetoes → explainable advice.**
+
+### The rule base
+
+| Rule  | Type     | What it encodes                                                                      |
+| ----- | -------- | ------------------------------------------------------------------------------------ |
+| R-018 | Evidence | Concentric lesions, humid and rainy, 20 to 30 °C: early blight more likely (×1.35)   |
+| R-041 | Evidence | Cold nights, long leaf wetness, water-soaked margins: late blight more likely (×1.6) |
+| R-033 | Evidence | Small grey-centred spots: Septoria leaf spot more likely (×1.4)                      |
+| R-027 | Evidence | Wet soil and high humidity: fungal diseases more likely (×1.1)                       |
+| R-052 | Veto     | No spraying when rain is more than 60% likely in the next 6 hours                    |
+| R-058 | Veto     | No spraying within 7 days of the previous spray                                      |
+| R-063 | Veto     | No nitrogen top-dress above 1.3 times the crop-stage requirement                     |
+
+### Results
+
+Evaluated on scenario studies and a randomised test over 10,000 field states:
+
+- The rules changed the classifier's top diagnosis in **8.7%** of states.
+- **No spray was recommended** in any of the 3,637 states where a spray veto applied.
+- One complete reasoning pass takes about **1.2 microseconds** at the median.
 
 ## Modules
 
 **Core**
 
-- **Farm Twin** — the plot as a living map: zones, probe readings, crop health and boundary mapping (satellite, camera and GPS-walk tools).
-- **Disease Doctor** — leaf lesion detection with severity, re-weighted by field humidity and checked against spray rules.
-- **Reasoning Engine** — set field conditions (or pick a scenario), run the pipeline and see the step-by-step trace, which rules fired, the fused confidence, recommended actions and anything the rules blocked.
-- **Student Research** — geotagged farmer interviews, irrigation audits and sensor benchmarks from the field.
-- **Validation Lab** — R1 results interpretation, R2 system performance and R3 outcome validation.
+- **Farm Twin:** the plot as a living map, with zones, probe readings, crop health and boundary mapping (satellite, camera and GPS-walk tools).
+- **Disease Doctor:** leaf lesion detection with severity, re-weighted by field conditions and checked against the spray rules.
+- **Reasoning Engine:** set the field conditions (or pick a scenario), run the pipeline and see the step-by-step trace, the rules that fired, the fused confidence, the recommended actions and anything the rules blocked.
+- **Student Research:** field surveys, sensor benchmarking and farmer interviews from visits to a farm at Selu, near Nagpur.
+- **Validation Lab:** R1 results interpretation, R2 system performance and R3 outcome validation.
 
-**Field tools** — Kisan Copilot (multilingual voice assistant), Weather, Crop Intelligence, Advisory Reports (PDF export), Farmer Interviews.
+**Field tools:** Kisan Copilot (multilingual voice assistant), Weather, Crop Intelligence, Advisory Reports (PDF export) and Farmer Interviews.
 
-**System** — Scenario Simulator, Knowledge Graph, Architecture, History & Logs, Sensor Settings.
+**System:** Scenario Simulator, Knowledge Graph, Architecture, History and Logs, and Sensor Settings.
+
+**Languages:** every page except the public landing page can be switched between English, Hindi and Marathi from the sidebar.
 
 ## Tech stack
 
 - [TanStack Start](https://tanstack.com/start) (React 19, file-based routing, SSR) on Vite
-- Tailwind CSS v4 with a custom token-based design system (light + dark)
-- Radix UI primitives, Recharts, Leaflet, lucide-react
+- Tailwind CSS v4 with a custom token-based design system (light and dark)
+- Radix UI primitives, Recharts, Leaflet and lucide-react
+- A dependency-free TypeScript reasoning engine (`src/lib/reasoning-engine.ts`)
 - Nitro server output, deployed to Vercel
 
 ## Getting started
 
-Requires Node.js 20+.
+Requires Node.js 20 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app runs at http://localhost:5173. The landing page is at `/`; the app itself starts at `/farm-twin`.
+The app runs at http://localhost:5173. The landing page is at `/`, and the app itself starts at `/farm-twin`.
 
 Other scripts:
 
@@ -63,7 +85,7 @@ npm run format    # prettier
 The build targets Vercel's Build Output API (Nitro `vercel` preset, see `vite.config.ts` and `vercel.json`), so no extra configuration is needed:
 
 1. Import this repository in Vercel (**Add New → Project**).
-2. Keep the defaults — `vercel.json` sets the install and build commands.
+2. Keep the defaults. `vercel.json` sets the install and build commands.
 3. Deploy.
 
 To build for another host, set `NITRO_PRESET` (for example `NITRO_PRESET=node-server npm run build`).
@@ -72,18 +94,24 @@ To build for another host, set `NITRO_PRESET` (for example `NITRO_PRESET=node-se
 
 ```
 src/
-  routes/            one file per page (index.tsx is the landing page)
-  components/agri/   app shell, sidebar, logo, primitives, illustrations, map tools
-  components/ui/     Radix-based UI primitives
-  lib/agri-data.ts   farm, sensor and domain data
+  routes/                   one file per page (index.tsx is the landing page)
+  components/agri/          app shell, sidebar, logo, primitives, illustrations, map tools
+  components/ui/            Radix-based UI primitives
+  lib/agri-data.ts          farm, sensor and domain data
   lib/reasoning-engine.ts   the neuro-symbolic rules engine
-  styles.css         design tokens (light / dark) and utilities
-public/research/     field photos used on the Student Research page
+  lib/i18n.ts, lib/i18n/    language switching and the Hindi and Marathi dictionaries
+  styles.css                design tokens (light and dark) and utilities
+public/research/            field photos used on the Student Research page
+Cropify_Poster.pdf          A4 project poster
 ```
 
 ## Design
 
-The visual language mixes an organic, illustrated landing page (flowing shapes, grain, forest and lime) with a calm instrument-panel app: linen and forest green in light mode, near-black with pastel lime in dark mode. Typography is Jost for display and DM Sans for text.
+The visual language pairs an organic, illustrated landing page (flowing shapes, grain, forest and lime) with a calm instrument-panel app: linen and forest green in light mode, and near-black with pastel lime in dark mode. Typography is Jost for display and DM Sans for text, with Noto Sans Devanagari for Hindi and Marathi.
+
+## Team
+
+Built by Parthiv Abhani and Shlok Vij under the guidance of Dr. Giridhar Urkude, Department of Computer Science and Engineering, Symbiosis Institute of Technology, Nagpur (Project Based Learning, AY 2026-27).
 
 ## Disclaimer
 
