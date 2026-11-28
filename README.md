@@ -102,6 +102,7 @@ src/
   lib/i18n.ts, lib/i18n/    language switching and the Hindi and Marathi dictionaries
   styles.css                design tokens (light and dark) and utilities
 public/research/            field photos used on the Student Research page
+datasets/                   crop, leaf image, weather, soil and reasoning datasets (see datasets/README.md)
 Cropify_Poster.pdf          A4 project poster
 ```
 

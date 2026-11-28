@@ -1,0 +1,4 @@
+scenario,classifier_top,classifier_earlyBlight,classifier_lateBlight,classifier_septoria,classifier_healthy,fused_earlyBlight,fused_lateBlight,fused_septoria,fused_healthy,diagnosis,rules_fired,blocked
+Humid monsoon week,earlyBlight,0.62,0.08,0.18,0.12,0.7035,0.0672,0.1513,0.0779,earlyBlight,R-018 R-027 R-052,R-052
+"Cold, wet nights",earlyBlight,0.44,0.38,0.08,0.1,0.3583,0.4951,0.0651,0.0814,lateBlight,R-041 R-058,R-058
+"Dry, healthy canopy",healthy,0.05,0.02,0.03,0.9,0.05,0.02,0.03,0.9,healthy,,

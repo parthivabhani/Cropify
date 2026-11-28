@@ -1,0 +1,8 @@
+rule_id,type,conditions,consequence
+R-018,evidence,"Concentric brown lesions; relative humidity above 85%; rain in the last 48 h; temperature 20 to 30 °C",Early blight weight x1.35
+R-041,evidence,"Temperature below 20 °C; leaf wetness above 10 h; water-soaked lesion margins",Late blight weight x1.6
+R-033,evidence,"No concentric rings; small grey-centred spots",Septoria leaf spot weight x1.4
+R-027,evidence,"Soil moisture HIGH; relative humidity above 80%","Fungal classes x1.1; healthy x0.85"
+R-052,veto,"Spray planned; rain probability in the next 6 h above 60%",Block spray
+R-058,veto,"Spray planned; last spray less than 7 days ago",Block spray
+R-063,veto,"Applied nitrogen above 1.3 times the crop-stage requirement",Block nitrogen top-dress
