@@ -2,7 +2,7 @@
 
 **A neuro-symbolic digital twin for explainable, safety-constrained crop disease advice on smallholder farms.**
 
-**Live app:** [getcropify.vercel.app](https://getcropify.vercel.app) · **Poster:** [Cropify_Poster.pdf](Cropify_Poster.pdf)
+**Live app:** [getcropify.vercel.app](https://getcropify.vercel.app) · **Poster:** [Cropify_Poster.pdf](Cropify_Poster.pdf) · **Parthiv Abhani and Shlok Vij**
 
 Cropify keeps a living digital twin of a farm plot. A low-cost soil sensor reports what is happening in the root zone, a vision model reads leaf photos for disease, and a layer of explicit agronomy rules checks every suggestion before it reaches the farmer. The rules re-weight the model's confidence using the weather and soil, block actions that would be unsafe or wasteful, and explain each decision step by step. The whole app is available in English, Hindi and Marathi.
 
