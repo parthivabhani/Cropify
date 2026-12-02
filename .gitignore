@@ -34,3 +34,8 @@ dist-ssr
 
 # Vercel
 .vercel
+
+# Environment files with secrets
+.env
+.env.*
+!.env.example

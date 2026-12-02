@@ -11,6 +11,8 @@ import {
   CheckCircle2,
   Settings,
   AlertCircle,
+  Square,
+  Sparkles,
 } from "lucide-react";
 import { PageHeader, Panel, Chip, Disclaimer } from "@/components/agri/primitives";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,7 @@ interface ChatMessage {
   sender: "farmer" | "assistant";
   text: string;
   lang: string;
+  ai?: boolean;
   reasoning?:
     | {
         rules: string[];
@@ -104,22 +107,75 @@ function AssistantRoute() {
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const finalTranscriptRef = useRef("");
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  // Which server-side providers are configured (Groq chat + speech-to-text, Sarvam voice).
+  const [providers, setProviders] = useState({ chat: false, stt: false, tts: false });
 
-  // Speak synthesized response back to farmer
-  const speakText = (text: string) => {
-    if (!voiceEnabled || typeof window === "undefined" || !window.speechSynthesis) return;
+  useEffect(() => {
+    fetch("/api/copilot")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { chat: boolean; stt: boolean; tts: boolean } | null) => p && setProviders(p))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [chatHistory, isTyping]);
+
+  const stopSpeaking = () => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+  };
+
+  const speakWithBrowser = (text: string) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-
     // Configure voice locales matching speaker dialect
     if (lang === "Hindi" || lang === "Hinglish") {
       utterance.lang = "hi-IN";
     } else if (lang === "Marathi") {
       utterance.lang = "mr-IN";
     } else {
-      utterance.lang = "en-US";
+      utterance.lang = "en-IN";
     }
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
     window.speechSynthesis.speak(utterance);
+  };
+
+  // Speak a reply: Sarvam's natural Indian-language voice when configured, else the browser voice.
+  const speakText = async (text: string, force = false) => {
+    if ((!voiceEnabled && !force) || typeof window === "undefined") return;
+    stopSpeaking();
+    if (providers.tts) {
+      try {
+        setIsSpeaking(true);
+        const res = await fetch("/api/speak", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, lang }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const { audio } = (await res.json()) as { audio: string };
+        const player = new Audio(`data:audio/mpeg;base64,${audio}`);
+        audioRef.current = player;
+        player.onended = () => setIsSpeaking(false);
+        player.onerror = () => setIsSpeaking(false);
+        await player.play();
+        return;
+      } catch {
+        setIsSpeaking(false);
+      }
+    }
+    speakWithBrowser(text);
   };
 
   const submitQueryRef = useRef<((text: string) => void) | null>(null);
@@ -189,7 +245,56 @@ function AssistantRoute() {
     recognitionRef.current = rec;
   }, [lang]);
 
+  // Record with the microphone and transcribe on the server (Groq Whisper).
+  const startServerRecording = async () => {
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      toast.error(tr("Microphone access was blocked."), {
+        description: tr("Allow the microphone in your browser's site settings, then try again."),
+      });
+      return;
+    }
+    const chunks: Blob[] = [];
+    const recorder = new MediaRecorder(stream);
+    recorderRef.current = recorder;
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      setIsRecording(false);
+      const audio = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      if (audio.size < 1500) return; // too short to contain speech
+      setIsTranscribing(true);
+      try {
+        const form = new FormData();
+        form.append("audio", audio, "speech.webm");
+        form.append("lang", lang);
+        const res = await fetch("/api/transcribe", { method: "POST", body: form });
+        if (!res.ok) throw new Error(String(res.status));
+        const { text } = (await res.json()) as { text: string };
+        if (text) submitQueryRef.current?.(text);
+        else toast.info(tr("No speech detected. Try again a little closer to the microphone."));
+      } catch {
+        toast.error(tr("Could not transcribe that recording. Please type your question instead."));
+      } finally {
+        setIsTranscribing(false);
+      }
+    };
+    recorder.start();
+    setIsRecording(true);
+    setChatText("");
+    // stop automatically after 30 seconds
+    window.setTimeout(() => recorder.state === "recording" && recorder.stop(), 30_000);
+  };
+
   const handleRecordToggle = () => {
+    stopSpeaking();
+    if (providers.stt && typeof MediaRecorder !== "undefined" && navigator.mediaDevices) {
+      if (isRecording) recorderRef.current?.stop();
+      else void startServerRecording();
+      return;
+    }
     if (!recognitionRef.current) {
       toast.error(tr("Speech Recognition is not supported by your browser."), {
         description: tr(
@@ -252,7 +357,7 @@ function AssistantRoute() {
     ) {
       if (lang === "Hinglish") {
         reply =
-          "Aaj soil moisture HIGH hai aur pichle 48 hours mein rain hui hai. Rule #027 के अनुसार, root disease se bachne ke liye drip irrigation ko skip karein.";
+          "Aaj soil moisture HIGH hai aur pichle 48 hours mein rain hui hai. Rule #027 ke mutabik, root disease se bachne ke liye aaj drip irrigation skip karein.";
       } else if (lang === "Hindi") {
         reply =
           "आज मिट्टी की नमी उच्च (HIGH) है और पिछले 48 घंटों में बारिश हुई है। नियम #027 के अनुसार, जड़ सड़न से बचने के लिए आज सिंचाई रोक दें।";
@@ -333,14 +438,44 @@ function AssistantRoute() {
     };
   };
 
-  // Call local precision advisory fallback
-  const generateAIResponse = (userQuery: string) => {
-    setTimeout(() => {
-      setIsTyping(false);
-      const reply = generateLocalFallback(userQuery);
-      setChatHistory((prev) => [...prev, reply]);
-      speakText(reply.text);
-    }, 1000);
+  // Ask the Groq-backed copilot; fall back to the built-in replies if it is not configured or fails.
+  const generateAIResponse = async (userQuery: string) => {
+    let reply: ChatMessage | null = null;
+    if (providers.chat) {
+      try {
+        const history = chatHistory.slice(-8).map((m) => ({
+          role: m.sender === "farmer" ? "user" : "assistant",
+          content: m.text,
+        }));
+        const res = await fetch("/api/copilot", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ lang, question: userQuery, history }),
+        });
+        if (res.status === 429) toast.info(tr("Too many questions at once. Please wait a moment."));
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as { reply: string; rules: string[]; evidence: string };
+        reply = {
+          sender: "assistant",
+          text: data.reply,
+          lang,
+          ai: true,
+          reasoning:
+            data.rules.length || data.evidence
+              ? { rules: data.rules, evidence: data.evidence }
+              : undefined,
+        };
+      } catch {
+        reply = null;
+      }
+    }
+    if (!reply) {
+      await new Promise((r) => setTimeout(r, 600));
+      reply = generateLocalFallback(userQuery);
+    }
+    setIsTyping(false);
+    setChatHistory((prev) => [...prev, reply]);
+    void speakText(reply.text);
   };
 
   const handleParseStatement = (e: React.FormEvent) => {
@@ -349,6 +484,33 @@ function AssistantRoute() {
 
     setParsingStatement(true);
     setExtractedRule(null);
+
+    if (providers.chat) {
+      fetch("/api/copilot", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ task: "extract-rule", statement: farmerStatement }),
+      })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((data: { conditions: ExtractedRule["conditions"]; consequent: string }) => {
+          if (!data.conditions.length) {
+            toast.info(
+              tr("That statement doesn't describe a farming condition we can turn into a rule."),
+            );
+            return;
+          }
+          setExtractedRule({
+            id: `FARMER-RULE-${String(100 + Math.floor(Math.random() * 900))}`,
+            text: farmerStatement,
+            conditions: data.conditions,
+            consequent: data.consequent,
+          });
+          toast.success(tr("Farmer statement successfully parsed into a symbolic condition rule!"));
+        })
+        .catch(() => toast.error(tr("Could not parse that statement right now. Please try again.")))
+        .finally(() => setParsingStatement(false));
+      return;
+    }
 
     setTimeout(() => {
       setParsingStatement(false);
@@ -385,7 +547,28 @@ function AssistantRoute() {
           "A voice-first chat engine bridging natural language with exact logical constraints. Farmers can ask questions in Hindi, Hinglish, Marathi, and English.",
         )}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium",
+                providers.chat
+                  ? "border-healthy/40 bg-healthy/10 text-healthy"
+                  : "border-border bg-surface-2 text-muted-foreground",
+              )}
+              title={
+                providers.chat
+                  ? tr("Answers come from the Groq language model, grounded in this farm's data")
+                  : tr("Add GROQ_API_KEY on the server to enable live AI answers")
+              }
+            >
+              <span
+                className={cn(
+                  "size-1.5 rounded-full",
+                  providers.chat ? "bg-healthy" : "bg-muted-foreground/60",
+                )}
+              />
+              {providers.chat ? tr("AI online") : tr("Offline replies")}
+            </span>
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value)}
@@ -429,9 +612,25 @@ function AssistantRoute() {
                     msg.sender === "farmer" ? "ml-auto items-end" : "mr-auto items-start"
                   }`}
                 >
-                  <span className="text-[0.65rem] text-muted-foreground mb-1">
+                  <span className="mb-1 flex items-center gap-1.5 text-[0.65rem] text-muted-foreground">
                     {msg.sender === "farmer" ? tr("Farmer") : tr("Cropify Assistant")} ·{" "}
                     {tr(msg.lang)}
+                    {msg.ai && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-px font-semibold text-primary">
+                        <Sparkles className="size-2.5" /> AI
+                      </span>
+                    )}
+                    {msg.sender === "assistant" && (
+                      <button
+                        type="button"
+                        onClick={() => void speakText(msg.text, true)}
+                        className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                        aria-label={tr("Listen to this reply")}
+                        title={tr("Listen to this reply")}
+                      >
+                        <Volume2 className="size-3" />
+                      </button>
+                    )}
                   </span>
                   <div
                     className={`rounded-xl px-4 py-2.5 text-sm ${
@@ -465,16 +664,25 @@ function AssistantRoute() {
                   <RefreshCw className="size-3 animate-spin" /> {tr("Cropify is reasoning...")}
                 </div>
               )}
+              <div ref={chatEndRef} />
             </div>
 
             <form onSubmit={handleSendText} className="flex gap-2 pt-4 border-t border-border/40">
               <Input
+                aria-label={tr("Your question")}
+                maxLength={600}
                 placeholder={tr("Ask about water, spray timings, or plant disease...")}
                 value={chatText}
                 onChange={(e) => setChatText(e.target.value)}
                 className="text-xs h-9 bg-background/50 focus:bg-background"
               />
-              <Button type="submit" size="sm" className="cursor-pointer">
+              <Button
+                type="submit"
+                size="sm"
+                className="cursor-pointer"
+                disabled={!chatText.trim() || isTyping}
+                aria-label={tr("Send")}
+              >
                 <Send className="size-4" />
               </Button>
             </form>
@@ -490,7 +698,11 @@ function AssistantRoute() {
             <div className="flex flex-col items-center gap-6">
               {/* Pulsing microphone layout */}
               <button
+                type="button"
                 onClick={handleRecordToggle}
+                disabled={isTranscribing}
+                aria-label={isRecording ? tr("Stop recording") : tr("Start speaking")}
+                aria-pressed={isRecording}
                 className={cn(
                   "relative p-8 rounded-full border transition-all duration-300 cursor-pointer",
                   isRecording
@@ -506,14 +718,36 @@ function AssistantRoute() {
 
               <div className="space-y-1">
                 <p className="text-sm font-semibold">
-                  {isRecording ? tr("Listening to Speech Input...") : tr("Click to Speak")}
+                  {isTranscribing
+                    ? tr("Transcribing…")
+                    : isRecording
+                      ? tr("Listening… tap again when you finish")
+                      : tr("Click to Speak")}
                 </p>
                 <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                  {tr(
-                    "Speech-to-text registers Hindi, Marathi, and English voice commands instantly",
-                  )}
+                  {providers.stt
+                    ? tr("Your voice is transcribed by Whisper in Hindi, Marathi or English")
+                    : tr(
+                        "Speech-to-text registers Hindi, Marathi, and English voice commands instantly",
+                      )}
+                </p>
+                <p className="text-[0.68rem] text-muted-foreground/80">
+                  {providers.tts
+                    ? tr("Replies are spoken with Sarvam's Indian-language voices")
+                    : tr("Replies are spoken with your browser's voice")}
                 </p>
               </div>
+              {isSpeaking && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={stopSpeaking}
+                  className="gap-1.5"
+                >
+                  <Square className="size-3" /> {tr("Stop speaking")}
+                </Button>
+              )}
 
               {/* Dynamic waveform simulation */}
               <div className="h-10 flex items-center justify-center gap-1">
