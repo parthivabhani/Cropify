@@ -875,6 +875,21 @@ export function FarmSimulationStage() {
   const [customHumidity, setCustomHumidity] = useState(65);
   const [selectedZone, setSelectedZone] = useState("Z3");
   const [paused, setPaused] = useState(false);
+  const [day, setDay] = useState(0);
+  const [playingWeek, setPlayingWeek] = useState(false);
+  useEffect(() => {
+    if (!playingWeek) return;
+    const timer = window.setInterval(() => {
+      setDay((d) => {
+        if (d >= 6) {
+          setPlayingWeek(false);
+          return d;
+        }
+        return d + 1;
+      });
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, [playingWeek]);
   const [timeMode, setTimeMode] = useState<TimeMode>("live");
   const [clock, setClock] = useState<Date | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -988,10 +1003,46 @@ export function FarmSimulationStage() {
         : weather === "Heat wave"
           ? { temperature: 42, rain: 0, humidity: 28 }
           : (weatherApi?.current ?? fallbackWeather);
-  const values =
+  const baseValues =
     forecastMode === "custom"
       ? { temperature: customTemp, rain: customRain, humidity: customHumidity }
       : weatherValues;
+
+  const forecast =
+    forecastMode === "seven-day" && weather === "Current" && weatherApi?.forecast.length
+      ? weatherApi.forecast
+      : Array.from({ length: 7 }, (_, i) => {
+          const wave =
+            forecastMode === "custom"
+              ? { ...baseValues }
+              : {
+                  temperature: baseValues.temperature + (i % 3) - 1,
+                  rain: Math.max(
+                    0,
+                    baseValues.rain +
+                      (weather === "Heavy rain"
+                        ? (i % 2) * 16
+                        : weather === "Dry spell"
+                          ? 0
+                          : i === 3
+                            ? 14
+                            : 2),
+                  ),
+                  humidity: clamp(baseValues.humidity + (i % 2 ? 5 : -3)),
+                };
+          return { day: i === 0 ? "Today" : `D+${i}`, ...wave };
+        });
+
+  // The twin plays out the week: day 0 uses current conditions, later days use that day's forecast.
+  const dayIndex = Math.min(day, forecast.length - 1);
+  const values =
+    dayIndex === 0
+      ? baseValues
+      : {
+          temperature: forecast[dayIndex]!.temperature,
+          rain: forecast[dayIndex]!.rain,
+          humidity: forecast[dayIndex]!.humidity,
+        };
 
   const result = simulate(
     crop,
@@ -1007,30 +1058,69 @@ export function FarmSimulationStage() {
     values.humidity,
   );
 
-  const forecast =
-    forecastMode === "seven-day" && weather === "Current" && weatherApi?.forecast.length
-      ? weatherApi.forecast
-      : Array.from({ length: 7 }, (_, i) => {
-          const wave =
-            forecastMode === "custom"
-              ? { ...values }
-              : {
-                  temperature: values.temperature + (i % 3) - 1,
-                  rain: Math.max(
-                    0,
-                    values.rain +
-                      (weather === "Heavy rain"
-                        ? (i % 2) * 16
-                        : weather === "Dry spell"
-                          ? 0
-                          : i === 3
-                            ? 14
-                            : 2),
-                  ),
-                  humidity: clamp(values.humidity + (i % 2 ? 5 : -3)),
-                };
-          return { day: i === 0 ? "Today" : `D+${i}`, ...wave };
-        });
+  // health of the selected zone on each day of the week, for the timeline
+  const weekHealth = forecast.map((d, i) =>
+    simulate(
+      crop,
+      weather,
+      moisture,
+      nitrogen,
+      phosphorous,
+      potassium,
+      irrigationAmount,
+      irrigationDuration,
+      i === 0 ? baseValues.temperature : d.temperature,
+      i === 0 ? baseValues.rain : d.rain,
+      i === 0 ? baseValues.humidity : d.humidity,
+    ),
+  );
+
+  // One clear action for the selected zone, read from the simulation's own scores.
+  const need = cropNeeds[crop];
+  const weatherShift =
+    weather === "Dry spell"
+      ? -18
+      : weather === "Heavy rain"
+        ? 18
+        : weather === "Heat wave"
+          ? -12
+          : 0;
+  const waterBalance = moisture + irrigationAmount * 0.42 + values.rain * 0.28 + weatherShift;
+  const nutrientAverage = (nitrogen + phosphorous + potassium) / 3;
+  const weakest = Math.min(result.waterScore, result.tempScore, result.nutrientScore);
+  const advice: { tone: "good" | "warn" | "bad"; text: string } =
+    weakest >= 70
+      ? { tone: "good", text: "Conditions suit this crop. Keep the current plan." }
+      : result.waterScore === weakest
+        ? waterBalance < need.moisture[1]
+          ? {
+              tone: weakest < 40 ? "bad" : "warn",
+              text: "Too little water. Irrigate longer or more often.",
+            }
+          : {
+              tone: weakest < 40 ? "bad" : "warn",
+              text: "Too much water. Skip the next irrigation and let the field drain.",
+            }
+        : result.tempScore === weakest
+          ? values.temperature > need.temperature[2]
+            ? {
+                tone: weakest < 40 ? "bad" : "warn",
+                text: "Too hot for this crop. Water early morning and mulch the beds.",
+              }
+            : {
+                tone: weakest < 40 ? "bad" : "warn",
+                text: "Too cold for this crop. Growth will slow; protect young plants.",
+              }
+          : nutrientAverage < need.nutrientNeed
+            ? {
+                tone: weakest < 40 ? "bad" : "warn",
+                text: "Nutrients are low. Add fertiliser as per the soil test.",
+              }
+            : {
+                tone: weakest < 40 ? "bad" : "warn",
+                text: "Too much fertiliser. Hold back the next dose.",
+              };
+  const diseaseWatch = values.humidity > need.humidityRisk;
 
   const wind =
     weather === "Current"
@@ -1462,6 +1552,8 @@ export function FarmSimulationStage() {
     setCustomRain(0);
     setCustomHumidity(65);
     setSelectedZone("Z3");
+    setDay(0);
+    setPlayingWeek(false);
     resetView();
   };
   const zoomBy = (factor: number) => {
@@ -1538,7 +1630,22 @@ export function FarmSimulationStage() {
                     : "border-white/10 bg-white/[0.04] text-white/60 hover:bg-white/10",
                 )}
               >
-                {zone.label.replace("Zone ", "")}
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      (() => {
+                        const st = fieldResults.find((f) => f.zoneId === zone.id)?.r.status;
+                        return st === "healthyBand"
+                          ? "bg-lime-300"
+                          : st === "moderate"
+                            ? "bg-amber-300"
+                            : "bg-red-400";
+                      })(),
+                    )}
+                  />
+                  {zone.label.replace("Zone ", "")}
+                </span>
               </button>
             ))}
           </div>
@@ -1669,7 +1776,7 @@ export function FarmSimulationStage() {
     <div>
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[0.62rem] font-semibold tracking-[0.18em] text-white/70 uppercase">
-          {tr("7-day forecast")}
+          {tr("This week")}
         </span>
         <span className="flex items-center gap-1.5 text-[0.6rem] text-white/45">
           <CloudRain className="size-3.5 text-sky-200/80" />
@@ -1681,19 +1788,63 @@ export function FarmSimulationStage() {
         </span>
       </div>
       <div className="grid grid-cols-7 gap-1">
-        {forecast.map((day) => (
-          <div
-            key={day.day}
-            className="rounded-lg bg-white/[0.06] px-0.5 py-1.5 text-center text-[0.6rem] leading-tight"
-          >
-            <div className="font-semibold text-white/80">{tr(day.day)}</div>
-            <div className="mt-0.5 text-[0.72rem] font-semibold text-amber-200 tabular-nums">
-              {day.temperature}°
-            </div>
-            <div className="text-sky-200/90 tabular-nums">{day.rain} mm</div>
-            <div className="text-white/45 tabular-nums">{day.humidity}%</div>
-          </div>
-        ))}
+        {forecast.map((f, i) => {
+          const h = weekHealth[i]!;
+          const tone =
+            h.status === "healthyBand"
+              ? "bg-lime-300"
+              : h.status === "moderate"
+                ? "bg-amber-300"
+                : "bg-red-400";
+          return (
+            <button
+              key={f.day}
+              type="button"
+              onClick={() => {
+                setPlayingWeek(false);
+                setDay(i);
+              }}
+              aria-pressed={dayIndex === i}
+              className={cn(
+                "rounded-lg px-0.5 py-1.5 text-center text-[0.6rem] leading-tight transition-colors",
+                dayIndex === i
+                  ? "bg-lime-200/20 ring-1 ring-lime-200/70"
+                  : "bg-white/[0.06] hover:bg-white/[0.12]",
+              )}
+            >
+              <div className="font-semibold text-white/80">{tr(f.day)}</div>
+              <div className="mt-0.5 text-[0.72rem] font-semibold text-amber-200 tabular-nums">
+                {f.temperature}°
+              </div>
+              <div className="text-sky-200/90 tabular-nums">{f.rain} mm</div>
+              <div
+                className="mx-auto mt-1 h-1 w-7 overflow-hidden rounded-full bg-white/10"
+                title={`${h.health}%`}
+              >
+                <div
+                  className={cn("h-full rounded-full", tone)}
+                  style={{ width: `${h.health}%` }}
+                />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <p className="text-[0.62rem] text-white/50">
+          {tr("Tap a day to see the field on that day")}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            if (!playingWeek && dayIndex >= 6) setDay(0);
+            setPlayingWeek((v) => !v);
+          }}
+          className="inline-flex items-center gap-1 rounded-full bg-[#cdf546] px-2.5 py-1 text-[0.65rem] font-semibold text-[#0c371b] transition-colors hover:bg-[#dcfb6e]"
+        >
+          {playingWeek ? <Pause className="size-3" /> : <Play className="size-3" />}
+          {playingWeek ? tr("Pause") : tr("Play the week")}
+        </button>
       </div>
     </div>
   );
@@ -1702,12 +1853,33 @@ export function FarmSimulationStage() {
     <div>
       <div className="mb-2.5 flex items-center justify-between">
         <span className="text-[0.62rem] font-semibold tracking-[0.18em] text-white/70 uppercase">
-          {tr("Plant response")} · {selected ? tr(selected.label) : ""}
+          {tr("Plant response")} · {selected ? tr(selected.label) : ""} ·{" "}
+          {tr(forecast[dayIndex]!.day)}
         </span>
         <Leaf className="size-4 text-lime-200" />
       </div>
       <div className={cn("mb-3 rounded-lg border px-2.5 py-1.5 text-xs font-semibold", statusTone)}>
         {tr(statusLabel[result.status])}
+      </div>
+      <div
+        className={cn(
+          "mb-3 rounded-lg px-2.5 py-2 text-[0.72rem] leading-snug",
+          advice.tone === "good"
+            ? "bg-lime-300/10 text-lime-50"
+            : advice.tone === "warn"
+              ? "bg-amber-300/10 text-amber-50"
+              : "bg-red-400/15 text-red-50",
+        )}
+      >
+        <span className="mb-0.5 block text-[0.58rem] font-semibold tracking-[0.16em] text-white/50 uppercase">
+          {tr("What to do")}
+        </span>
+        {tr(advice.text)}
+        {diseaseWatch && (
+          <span className="mt-1 block text-amber-200">
+            {tr("Humid weather favours disease: check the leaves, and don't spray before rain.")}
+          </span>
+        )}
       </div>
       <div className="mb-1 flex justify-between text-xs text-white/60">
         <span>{tr("Surviving stand")}</span>

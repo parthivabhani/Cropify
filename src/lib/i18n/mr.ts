@@ -1738,4 +1738,23 @@ export const mr: Record<string, string> = {
   Banana: "केळी",
   "Zoom in": "झूम इन",
   "Zoom out": "झूम आउट",
+  "This week": "या आठवड्यात",
+  "Tap a day to see the field on that day": "त्या दिवशी शेत कसे असेल, पाहण्यासाठी दिवस निवडा",
+  "Play the week": "पूर्ण आठवडा चालवा",
+  "What to do": "काय करावे",
+  "Conditions suit this crop. Keep the current plan.":
+    "परिस्थिती या पिकासाठी योग्य आहे. सध्याचे नियोजन चालू ठेवा.",
+  "Too little water. Irrigate longer or more often.":
+    "पाणी कमी आहे. जास्त वेळ किंवा जास्त वेळा पाणी द्या.",
+  "Too much water. Skip the next irrigation and let the field drain.":
+    "पाणी जास्त आहे. पुढचे पाणी देणे टाळा आणि शेतातील पाणी निचरू द्या.",
+  "Too hot for this crop. Water early morning and mulch the beds.":
+    "या पिकासाठी उष्णता जास्त आहे. पहाटे पाणी द्या आणि वाफ्यांवर आच्छादन घाला.",
+  "Too cold for this crop. Growth will slow; protect young plants.":
+    "या पिकासाठी थंडी जास्त आहे. वाढ मंदावेल, लहान रोपांचे संरक्षण करा.",
+  "Nutrients are low. Add fertiliser as per the soil test.":
+    "अन्नद्रव्ये कमी आहेत. माती परीक्षणानुसार खत द्या.",
+  "Too much fertiliser. Hold back the next dose.": "खत जास्त झाले आहे. पुढचा डोस थांबवा.",
+  "Humid weather favours disease: check the leaves, and don't spray before rain.":
+    "दमट हवामानात रोग वाढतो: पाने तपासत रहा, आणि पावसापूर्वी फवारणी करू नका.",
 };

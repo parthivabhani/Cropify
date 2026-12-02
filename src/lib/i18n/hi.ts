@@ -1733,4 +1733,23 @@ export const hi: Record<string, string> = {
   Banana: "केला",
   "Zoom in": "ज़ूम इन",
   "Zoom out": "ज़ूम आउट",
+  "This week": "इस हफ़्ते",
+  "Tap a day to see the field on that day": "उस दिन खेत कैसा होगा, देखने के लिए दिन चुनें",
+  "Play the week": "पूरा हफ़्ता चलाएँ",
+  "What to do": "क्या करें",
+  "Conditions suit this crop. Keep the current plan.":
+    "हालात इस फसल के लिए ठीक हैं। अभी जैसा चल रहा है, वैसा ही रखें।",
+  "Too little water. Irrigate longer or more often.":
+    "पानी कम है। सिंचाई ज़्यादा देर या ज़्यादा बार करें।",
+  "Too much water. Skip the next irrigation and let the field drain.":
+    "पानी ज़्यादा है। अगली सिंचाई छोड़ दें और खेत का पानी निकलने दें।",
+  "Too hot for this crop. Water early morning and mulch the beds.":
+    "इस फसल के लिए गर्मी ज़्यादा है। सुबह जल्दी पानी दें और क्यारियों पर मल्च बिछाएँ।",
+  "Too cold for this crop. Growth will slow; protect young plants.":
+    "इस फसल के लिए ठंड ज़्यादा है। बढ़त धीमी होगी, छोटे पौधों को बचाएँ।",
+  "Nutrients are low. Add fertiliser as per the soil test.":
+    "पोषण कम है। मिट्टी जाँच के हिसाब से खाद डालें।",
+  "Too much fertiliser. Hold back the next dose.": "खाद ज़्यादा है। अगली खुराक रोक दें।",
+  "Humid weather favours disease: check the leaves, and don't spray before rain.":
+    "नम मौसम में रोग बढ़ता है: पत्ते देखते रहें, और बारिश से पहले दवा न छिड़कें।",
 };
