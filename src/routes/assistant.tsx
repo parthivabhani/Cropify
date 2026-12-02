@@ -157,13 +157,16 @@ function AssistantRoute() {
   const speakText = async (text: string, force = false) => {
     if ((!voiceEnabled && !force) || typeof window === "undefined") return;
     stopSpeaking();
+    // speak in the reply's own language: Devanagari text never goes to an English voice
+    const voiceLang =
+      /[\u0900-\u097F]/.test(text) && (lang === "English" || lang === "Hinglish") ? "Hindi" : lang;
     if (providers.tts) {
       try {
         setIsSpeaking(true);
         const res = await fetch("/api/speak", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text, lang }),
+          body: JSON.stringify({ text, lang: voiceLang }),
         });
         if (!res.ok) throw new Error(String(res.status));
         const { audio } = (await res.json()) as { audio: string };

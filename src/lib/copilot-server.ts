@@ -85,22 +85,43 @@ RECENT EVENTS
 ${events}`;
 }
 
-const languageInstruction: Record<CopilotLang, string> = {
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/** Which language to answer in: the farmer's own language wins over the dropdown. */
+function replyLanguage(lang: CopilotLang, question: string): CopilotLang {
+  if (DEVANAGARI.test(question))
+    return lang === "Marathi"
+      ? "Marathi"
+      : lang === "Hindi"
+        ? "Hindi"
+        : ("Hindi-or-Marathi" as CopilotLang);
+  if (lang === "Hindi" || lang === "Marathi") return lang; // typed in Roman script but asked for Hindi/Marathi
+  return lang;
+}
+
+const languageInstruction: Record<string, string> = {
   Hinglish:
-    "Reply in Hinglish: conversational Hindi written in Latin (Roman) script, mixing in common English farming words the way an Indian farmer speaks.",
-  Hindi: "Reply in Hindi, written in Devanagari script.",
-  Marathi: "Reply in Marathi, written in Devanagari script.",
-  English: "Reply in simple English that a farmer can follow.",
+    "Reply in Hinglish: everyday spoken Hindi written in Roman letters, the way a village farmer talks.",
+  Hindi:
+    "Reply ONLY in simple, everyday Hindi written in Devanagari script (देवनागरी). Do not reply in Roman letters.",
+  Marathi:
+    "Reply ONLY in simple, everyday Marathi written in Devanagari script (देवनागरी). Do not reply in Roman letters or Hindi.",
+  English:
+    "The farmer asked in English. Reply ONLY in simple, plain English (no Hindi or Marathi), using everyday words a farmer understands.",
+  "Hindi-or-Marathi":
+    "The farmer wrote in Devanagari. Reply in the same language they used (Hindi or Marathi), in Devanagari script.",
 };
 
-function systemPrompt(lang: CopilotLang) {
+function systemPrompt(lang: string) {
   return `You are Kisan Copilot, the voice assistant inside Cropify, a neuro-symbolic digital twin for crop disease decision support on a smallholder farm in Maharashtra, India.
 
 Answer the farmer's question using the farm data below. Rules for every answer:
 - ${languageInstruction[lang]}
+- Talk like a helpful local krishi sahayak speaking to a village farmer: short, simple, warm, everyday words. In Hindi, Marathi and Hinglish replies, avoid English and technical jargon. Say "मिट्टी में नमी ज़्यादा है" not "soil moisture HIGH"; "ड्रिप से पानी" not "drip run-time"; "दवा का छिड़काव" not "spray schedule"; "पत्तों पर भूरे धब्बे / झुलसा रोग" not "lesions / Early Blight". Use numbers plainly (for example ९१% or 91%).
+- Do not put rule IDs, percentages of model confidence or English terms in the reply text; the rule IDs go only in the "rules" field.
+- The farm data uses English labels (HIGH, LOW, OPTIMAL, Zone, drip, schedule, scouting). In Hindi and Marathi replies always translate them into everyday words, e.g. HIGH = ज़्यादा / जास्त, LOW = कम, schedule = समय, scouting = खेत में जाकर देखना / पाहणी, Zone B1 = B1 वाला हिस्सा / B1 भाग. Never leave words in capital English letters.
 - Keep it short: 2 to 4 sentences, easy to listen to when read aloud. No markdown, bullet points or headings.
 - Use only the numbers in the farm data. Never invent sensor readings, measurements or results.
-- When advice follows from a rule, name the rule ID (for example RULE #027) in the reply.
 - Never prescribe pesticide or fungicide doses. For any chemical treatment, advise confirming with the local Krishi Vigyan Kendra or agriculture officer first.
 - Respect the safety vetoes: never recommend spraying when rain is likely or within 7 days of the last spray.
 - You support the farmer's own judgement; you do not replace it. If the data does not cover the question, say so plainly and suggest what to check in the field.
@@ -118,31 +139,61 @@ export async function askGroq(
   history: CopilotTurn[],
   question: string,
 ): Promise<CopilotReply> {
+  const target: string = replyLanguage(lang, question);
+  const first = await askGroqOnce(target, history, question);
+  const wantsDevanagari =
+    target === "Hindi" || target === "Marathi" || target === "Hindi-or-Marathi";
+  if (target === "English" && DEVANAGARI.test(first.reply)) {
+    return askGroqOnce(target, history, `${question}\n\n(Answer in English only.)`);
+  }
+  if (wantsDevanagari && !DEVANAGARI.test(first.reply)) {
+    // the model drifted into Roman script: ask once more, firmly
+    return askGroqOnce(
+      target,
+      history,
+      `${question}\n\n(उत्तर केवल देवनागरी लिपि में, सरल गाँव की भाषा में दें।)`,
+    );
+  }
+  return first;
+}
+
+async function askGroqOnce(
+  lang: string,
+  history: CopilotTurn[],
+  question: string,
+): Promise<CopilotReply> {
   const key = env("GROQ_API_KEY");
   if (!key) throw new Error("not-configured");
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      model: env("GROQ_MODEL") ?? "openai/gpt-oss-120b",
-      temperature: 0.3,
-      max_completion_tokens: 900,
-      reasoning_effort: "low",
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt(lang) },
-        ...history.slice(-8),
-        { role: "user", content: question },
-      ],
-    }),
-    signal: AbortSignal.timeout(25_000),
-  });
+  const call = (strictJson: boolean) =>
+    fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: env("GROQ_MODEL") ?? "openai/gpt-oss-120b",
+        temperature: 0.3,
+        max_completion_tokens: 900,
+        reasoning_effort: "low",
+        ...(strictJson ? { response_format: { type: "json_object" } } : {}),
+        messages: [
+          { role: "system", content: systemPrompt(lang) },
+          ...history.slice(-8),
+          { role: "user", content: question },
+        ],
+      }),
+      signal: AbortSignal.timeout(25_000),
+    });
+  let response = await call(true);
+  // Groq rejects replies that fail its JSON check (400); retry once without strict mode
+  if (response.status === 400) response = await call(false);
   if (!response.ok) throw new Error(`groq-${response.status}`);
   const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
   const raw = data.choices?.[0]?.message?.content ?? "";
   let parsed: Partial<CopilotReply> = {};
   try {
-    parsed = JSON.parse(raw) as Partial<CopilotReply>;
+    // without strict mode the JSON can arrive wrapped in text; take the outermost object
+    parsed = JSON.parse(
+      raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1),
+    ) as Partial<CopilotReply>;
   } catch {
     parsed = { reply: raw };
   }
