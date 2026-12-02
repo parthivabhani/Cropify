@@ -600,7 +600,7 @@ function terrainGeo(): Geo {
   return g;
 }
 
-/** fixed scenery: paths, fence, farmhouse, water channel */
+/** fixed scenery: paths, fence, irrigation channel */
 function sceneryGeo(): Geo {
   const g = newGeo();
   // gravel paths between the field rows and around the beds
@@ -619,28 +619,6 @@ function sceneryGeo(): Geo {
     box(g, [-FARM.hx, y, 0], [0.05, 0.06, FARM.hz * 2], shade(PALETTE.wood, 1.08));
     box(g, [FARM.hx, y, 0], [0.05, 0.06, FARM.hz * 2], shade(PALETTE.wood, 1.08));
   }
-  // farmhouse in the north-west corner
-  const hx = -10.4,
-    hz = -7.2;
-  box(g, [hx, 0.9, hz], [3.2, 1.8, 2.4], PALETTE.wall);
-  box(g, [hx + 0.2, 0.55, hz + 1.21], [0.6, 1.1, 0.04], shade(PALETTE.wood, 0.7));
-  box(g, [hx - 0.9, 1.1, hz + 1.21], [0.55, 0.45, 0.04], hexRgb("#7fa3b4"));
-  const roofY = 1.8,
-    ridge = 2.75;
-  const rA: Vec3 = [hx - 1.8, roofY, hz - 1.45],
-    rB: Vec3 = [hx + 1.8, roofY, hz - 1.45];
-  const rC: Vec3 = [hx + 1.8, roofY, hz + 1.45],
-    rD: Vec3 = [hx - 1.8, roofY, hz + 1.45];
-  const kA: Vec3 = [hx - 1.8, ridge, hz],
-    kB: Vec3 = [hx + 1.8, ridge, hz];
-  quad(g, rA, kA, kB, rB, shade(PALETTE.roof, 0.85));
-  quad(g, rD, rC, kB, kA, PALETTE.roof);
-  tri(g, rA, rD, kA, shade(PALETTE.wall, 0.9));
-  tri(g, rB, kB, rC, shade(PALETTE.wall, 0.9));
-  // water tank on a stand
-  box(g, [hx + 2.6, 0.7, hz - 0.3], [0.08, 1.4, 0.08], PALETTE.metal);
-  box(g, [hx + 3.4, 0.7, hz - 0.3], [0.08, 1.4, 0.08], PALETTE.metal);
-  prism(g, [hx + 3.0, 1.4, hz - 0.3], 0.55, 0.55, 0.8, 10, hexRgb("#d9d4c4"));
   // irrigation channel along the south fence
   box(g, [1, 0.02, FARM.hz - 0.9], [22, 0.05, 0.55], shade(PALETTE.soilWet, 0.9));
   box(g, [1, 0.05, FARM.hz - 0.9], [21.8, 0.02, 0.4], PALETTE.water);
@@ -1203,7 +1181,7 @@ export function FarmSimulationStage() {
           e.setLocalEulerAngles(0, rnd() * 360, 0);
           placed++;
         }
-        // a hedge of trees along the north boundary and shrubs by the farmhouse
+        // a hedge of trees along the north boundary and a few shrubs in the corner
         for (let i = 0; i < 9; i++) {
           const x = -11 + i * 2.8;
           const e = makeEntity(h, treeMeshes[i % 3]!, world);
@@ -1256,7 +1234,7 @@ export function FarmSimulationStage() {
         // ── camera orbit, smoothed ──
         const updateCamera = (dt: number) => {
           const o = orbit.current;
-          const k = Math.min(1, dt * 7);
+          const k = 1 - Math.exp(-dt * 9); // frame-rate independent easing
           o.yaw += (o.target.yaw - o.yaw) * k;
           o.pitch += (o.target.pitch - o.pitch) * k;
           o.distance += (o.target.distance - o.distance) * k;
@@ -1283,12 +1261,29 @@ export function FarmSimulationStage() {
         });
 
         // ── pointer: drag to orbit, click a field to select it ──
+        const touches = new Map<number, { x: number; y: number }>();
+        let pinchStart = 0;
         let drag: { x: number; y: number; moved: number } | null = null;
         const onDown = (e: PointerEvent) => {
+          touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touches.size === 2) {
+            const [a, b] = [...touches.values()];
+            pinchStart = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+            drag = null;
+            return;
+          }
           drag = { x: e.clientX, y: e.clientY, moved: 0 };
           canvas.setPointerCapture(e.pointerId);
         };
         const onMove = (e: PointerEvent) => {
+          if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touches.size === 2 && pinchStart > 0) {
+            const [a, b] = [...touches.values()];
+            const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+            zoomBy(pinchStart / Math.max(dist, 1));
+            pinchStart = dist;
+            return;
+          }
           if (!drag) return;
           const dx = e.clientX - drag.x,
             dy = e.clientY - drag.y;
@@ -1300,6 +1295,8 @@ export function FarmSimulationStage() {
           t.pitch = Math.max(14, Math.min(72, t.pitch + dy * 0.22));
         };
         const onUp = (e: PointerEvent) => {
+          touches.delete(e.pointerId);
+          if (touches.size < 2) pinchStart = 0;
           if (drag && drag.moved < 5) {
             const rect = canvas.getBoundingClientRect();
             const near = camera.camera!.screenToWorld(
@@ -1328,8 +1325,10 @@ export function FarmSimulationStage() {
         };
         const onWheel = (e: WheelEvent) => {
           e.preventDefault();
-          const t = orbit.current.target;
-          t.distance = Math.max(14, Math.min(64, t.distance + e.deltaY * 0.02));
+          // proportional zoom: the same feel for mouse wheels, trackpads and pinch gestures
+          const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+          const delta = Math.max(-120, Math.min(120, e.deltaY * unit));
+          zoomBy(Math.exp(delta * (e.ctrlKey ? 0.01 : 0.0022)));
         };
         canvas.addEventListener("pointerdown", onDown);
         canvas.addEventListener("pointermove", onMove);
@@ -1464,6 +1463,10 @@ export function FarmSimulationStage() {
     setCustomHumidity(65);
     setSelectedZone("Z3");
     resetView();
+  };
+  const zoomBy = (factor: number) => {
+    const t = orbit.current.target;
+    t.distance = Math.max(12, Math.min(64, t.distance * factor));
   };
   const resetView = () => {
     orbit.current.target = { yaw: 35, pitch: 30, distance: defaultDistance.current };
@@ -1780,6 +1783,24 @@ export function FarmSimulationStage() {
             <CloudRain className="size-3" /> RH {values.humidity}%
           </span>
           <span>{tr("Drag to orbit · scroll to zoom · click a field")}</span>
+          <span className="flex overflow-hidden rounded-full bg-white/10">
+            <button
+              type="button"
+              onClick={() => zoomBy(0.8)}
+              className="px-2.5 py-1 text-sm leading-none text-white/90 transition-colors hover:bg-white/20"
+              aria-label={tr("Zoom in")}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomBy(1.25)}
+              className="border-l border-white/15 px-2.5 py-1 text-sm leading-none text-white/90 transition-colors hover:bg-white/20"
+              aria-label={tr("Zoom out")}
+            >
+              −
+            </button>
+          </span>
           <button
             type="button"
             onClick={resetView}

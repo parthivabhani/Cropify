@@ -1736,4 +1736,6 @@ export const mr: Record<string, string> = {
   Cotton: "कापूस",
   Sugarcane: "ऊस",
   Banana: "केळी",
+  "Zoom in": "झूम इन",
+  "Zoom out": "झूम आउट",
 };
