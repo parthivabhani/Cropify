@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { tr } from "@/lib/i18n";
+import { FarmSimulationStage } from "@/components/agri/farm-simulation-stage";
 
 // Leaflet touches `window` at import time, so the mapping tools load only in the browser.
 const BoundaryMapping = lazy(() =>
@@ -109,6 +110,7 @@ function FarmTwin() {
 
       {activePageTab === "overview" ? (
         <>
+          <FarmSimulationStage />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 animate-rise">
             <Stat
               label={tr("Mapped area")}
