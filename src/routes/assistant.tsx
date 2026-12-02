@@ -123,7 +123,9 @@ function AssistantRoute() {
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // scroll only the chat box, never the page
+    const box = chatEndRef.current?.parentElement;
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }, [chatHistory, isTyping]);
 
   const stopSpeaking = () => {
