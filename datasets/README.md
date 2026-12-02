@@ -9,7 +9,7 @@ Data used to build, test and demonstrate Cropify. Each folder lists its source a
 | `weather/`             | Hourly and daily weather at Selu, near Nagpur, 6 Jul to 2 Nov 2026 | Weather inputs for the reasoning rules                        |
 | `soil/`                | Soil profile at Selu from SoilGrids, four depths                   | Baseline soil properties for the farm twin                    |
 | `reasoning_engine/`    | Rule base, scenario results and the 10,000-state evaluation        | Reproducing the results reported in the thesis                |
-| `demo_farm/`           | The demonstration farm shown in the Cropify website                | Farm profile, zones, timeline and advice behind the app pages |
+| `farm/`                | The demonstration farm shown in the Cropify website                | Farm profile, zones, timeline and advice behind the app pages |
 
 ## crop_recommendation/
 
@@ -62,7 +62,7 @@ Produced by running Cropify's reasoning engine (`src/lib/reasoning-engine.ts`).
 
 These reproduce the reported results: the diagnosis changed in 871 states (8.7%), a spray veto applied in 3,637 states, and no spray was recommended in any of them.
 
-## demo_farm/
+## farm/
 
 The sample data behind the demonstration farm shown on the Cropify website (Farm Twin, Crop Intelligence, Weather, History and Reports pages). It is exported from `src/lib/agri-data.ts`, so the files and the website always match.
 

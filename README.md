@@ -2,7 +2,7 @@
 
 **A neuro-symbolic digital twin for explainable, safety-constrained crop disease advice on smallholder farms.**
 
-**Live app:** [getcropify.vercel.app](https://getcropify.vercel.app) · **Poster:** [Cropify_Poster.pdf](Cropify_Poster.pdf) · **Parthiv Abhani and Shlok Vij**
+**Live app:** [getcropify.vercel.app](https://getcropify.vercel.app) · **Poster:** [Poster/Cropify_Poster.pdf](Poster/Cropify_Poster.pdf) · **Parthiv Abhani and Shlok Vij**
 
 Cropify keeps a living digital twin of a farm plot. A low-cost soil sensor reports what is happening in the root zone, a vision model reads leaf photos for disease, and a layer of explicit agronomy rules checks every suggestion before it reaches the farmer. The rules re-weight the model's confidence using the weather and soil, block actions that would be unsafe or wasteful, and explain each decision step by step. The whole app is available in English, Hindi and Marathi.
 
@@ -41,13 +41,13 @@ Evaluated on scenario studies and a randomised test over 10,000 field states:
 
 **Core**
 
-- **Farm Twin:** the plot as a living map, with zones, probe readings, crop health and boundary mapping (satellite, camera and GPS-walk tools).
+- **Farm Twin:** a 3D twin of the plot. Pick a crop, location, weather and irrigation plan, play out the coming week day by day, and get one clear action for each zone. Also zone maps, probe readings, crop health and boundary mapping (satellite, camera and GPS-walk tools).
 - **Disease Doctor:** leaf lesion detection with severity, re-weighted by field conditions and checked against the spray rules.
 - **Reasoning Engine:** set the field conditions (or pick a scenario), run the pipeline and see the step-by-step trace, the rules that fired, the fused confidence, the recommended actions and anything the rules blocked.
 - **Student Research:** field surveys, sensor benchmarking and farmer interviews from visits to a farm at Selu, near Nagpur.
 - **Validation Lab:** R1 results interpretation, R2 system performance and R3 outcome validation.
 
-**Field tools:** Kisan Copilot (multilingual voice assistant), Weather, Crop Intelligence, Advisory Reports (PDF export) and Farmer Interviews.
+**Field tools:** Kisan Copilot (an AI voice assistant that answers from the farm's own data in Hindi, Marathi, Hinglish or English), Weather, Crop Intelligence, Advisory Reports (PDF export) and Farmer Interviews.
 
 **System:** Scenario Simulator, Knowledge Graph, Architecture, History and Logs, and Sensor Settings.
 
@@ -60,6 +60,10 @@ Evaluated on scenario studies and a randomised test over 10,000 field states:
 - Radix UI primitives, Recharts, Leaflet and lucide-react
 - A dependency-free TypeScript reasoning engine (`src/lib/reasoning-engine.ts`)
 - Nitro server output, deployed to Vercel
+
+## AI keys (optional)
+
+Kisan Copilot uses [Groq](https://console.groq.com/keys) for answers and speech-to-text, and [Sarvam AI](https://dashboard.sarvam.ai) for natural Hindi and Marathi voices. Copy `.env.example` to `.env.local` and add the keys; on Vercel, add the same names under **Settings → Environment Variables**. Keys stay on the server. Without them the app still works, with built-in replies and the browser's own voice.
 
 ## Getting started
 
@@ -103,7 +107,7 @@ src/
   styles.css                design tokens (light and dark) and utilities
 public/research/            field photos used on the Student Research page
 datasets/                   crop, leaf image, weather, soil and reasoning datasets (see datasets/README.md)
-Cropify_Poster.pdf          A4 project poster
+Poster/Cropify_Poster.pdf   A4 project poster
 ```
 
 ## Design
