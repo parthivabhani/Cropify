@@ -178,13 +178,23 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
 }
 
 function tri(g: Geo, a: Vec3, b: Vec3, c: Vec3, col: Rgb) {
-  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const ux = b[0] - a[0],
+    uy = b[1] - a[1],
+    uz = b[2] - a[2];
+  const vx = c[0] - a[0],
+    vy = c[1] - a[1],
+    vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy,
+    ny = uz * vx - ux * vz,
+    nz = ux * vy - uy * vx;
   const len = Math.hypot(nx, ny, nz) || 1;
-  nx /= len; ny /= len; nz /= len;
+  nx /= len;
+  ny /= len;
+  nz /= len;
   // palette colours are sRGB; vertex colours are read as linear, so convert
-  const lr = Math.pow(col[0], 2.2), lg = Math.pow(col[1], 2.2), lb = Math.pow(col[2], 2.2);
+  const lr = Math.pow(col[0], 2.2),
+    lg = Math.pow(col[1], 2.2),
+    lb = Math.pow(col[2], 2.2);
   for (const v of [a, b, c]) {
     g.p.push(v[0], v[1], v[2]);
     g.n.push(nx, ny, nz);
@@ -198,7 +208,8 @@ function quad(g: Geo, a: Vec3, b: Vec3, c: Vec3, d: Vec3, col: Rgb) {
 
 /** rotate a point around Y then translate */
 function place(v: Vec3, yaw: number, at: Vec3): Vec3 {
-  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const cs = Math.cos(yaw),
+    sn = Math.sin(yaw);
   return [v[0] * cs + v[2] * sn + at[0], v[1] + at[1], -v[0] * sn + v[2] * cs + at[2]];
 }
 
@@ -216,9 +227,19 @@ function box(g: Geo, at: Vec3, size: Vec3, col: Rgb, yaw = 0) {
 }
 
 /** tapered prism: rTop 0 gives a cone */
-function prism(g: Geo, at: Vec3, rBottom: number, rTop: number, height: number, sides: number, col: Rgb, twist = 0) {
+function prism(
+  g: Geo,
+  at: Vec3,
+  rBottom: number,
+  rTop: number,
+  height: number,
+  sides: number,
+  col: Rgb,
+  twist = 0,
+) {
   for (let s = 0; s < sides; s++) {
-    const a0 = (s / sides) * Math.PI * 2 + twist, a1 = ((s + 1) / sides) * Math.PI * 2 + twist;
+    const a0 = (s / sides) * Math.PI * 2 + twist,
+      a1 = ((s + 1) / sides) * Math.PI * 2 + twist;
     const b0: Vec3 = [at[0] + Math.cos(a0) * rBottom, at[1], at[2] + Math.sin(a0) * rBottom];
     const b1: Vec3 = [at[0] + Math.cos(a1) * rBottom, at[1], at[2] + Math.sin(a1) * rBottom];
     const t0: Vec3 = [at[0] + Math.cos(a0) * rTop, at[1] + height, at[2] + Math.sin(a0) * rTop];
@@ -234,13 +255,44 @@ function prism(g: Geo, at: Vec3, rBottom: number, rTop: number, height: number, 
 const ICO = (() => {
   const t = (1 + Math.sqrt(5)) / 2;
   const v: Vec3[] = [
-    [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t],
-    [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
-  ].map((p) => { const [x, y, z] = p as Vec3; const l = Math.hypot(x, y, z); return [x / l, y / l, z / l] as Vec3; });
+    [-1, t, 0],
+    [1, t, 0],
+    [-1, -t, 0],
+    [1, -t, 0],
+    [0, -1, t],
+    [0, 1, t],
+    [0, -1, -t],
+    [0, 1, -t],
+    [t, 0, -1],
+    [t, 0, 1],
+    [-t, 0, -1],
+    [-t, 0, 1],
+  ].map((p) => {
+    const [x, y, z] = p as Vec3;
+    const l = Math.hypot(x, y, z);
+    return [x / l, y / l, z / l] as Vec3;
+  });
   const f = [
-    [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2],
-    [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5],
-    [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+    [0, 11, 5],
+    [0, 5, 1],
+    [0, 1, 7],
+    [0, 7, 10],
+    [0, 10, 11],
+    [1, 5, 9],
+    [5, 11, 4],
+    [11, 10, 2],
+    [10, 7, 6],
+    [7, 1, 8],
+    [3, 9, 4],
+    [3, 4, 2],
+    [3, 2, 6],
+    [3, 6, 8],
+    [3, 8, 9],
+    [4, 9, 5],
+    [2, 4, 11],
+    [6, 2, 10],
+    [8, 6, 7],
+    [9, 8, 1],
   ];
   const verts = [...v];
   const cache = new Map<string, number>();
@@ -248,7 +300,11 @@ const ICO = (() => {
     const key = a < b ? `${a}-${b}` : `${b}-${a}`;
     const hit = cache.get(key);
     if (hit !== undefined) return hit;
-    const p: Vec3 = [(verts[a]![0] + verts[b]![0]) / 2, (verts[a]![1] + verts[b]![1]) / 2, (verts[a]![2] + verts[b]![2]) / 2];
+    const p: Vec3 = [
+      (verts[a]![0] + verts[b]![0]) / 2,
+      (verts[a]![1] + verts[b]![1]) / 2,
+      (verts[a]![2] + verts[b]![2]) / 2,
+    ];
     const l = Math.hypot(...p);
     verts.push([p[0] / l, p[1] / l, p[2] / l]);
     cache.set(key, verts.length - 1);
@@ -256,7 +312,9 @@ const ICO = (() => {
   };
   const faces: number[][] = [];
   for (const [a, b, c] of f) {
-    const ab = mid(a!, b!), bc = mid(b!, c!), ca = mid(c!, a!);
+    const ab = mid(a!, b!),
+      bc = mid(b!, c!),
+      ca = mid(c!, a!);
     faces.push([a!, ab, ca], [b!, bc, ab], [c!, ca, bc], [ab, bc, ca]);
   }
   return { verts, faces };
@@ -265,21 +323,36 @@ const ICO = (() => {
 function blob(g: Geo, at: Vec3, radius: Vec3, col: Rgb, seed: number) {
   const jit = ICO.verts.map((v, i) => {
     const k = 1 + 0.14 * Math.sin(seed * 12.9898 + i * 78.233);
-    return [at[0] + v[0] * radius[0] * k, at[1] + v[1] * radius[1] * k, at[2] + v[2] * radius[2] * k] as Vec3;
+    return [
+      at[0] + v[0] * radius[0] * k,
+      at[1] + v[1] * radius[1] * k,
+      at[2] + v[2] * radius[2] * k,
+    ] as Vec3;
   });
   for (const [a, b, c] of ICO.faces) {
     const y = (jit[a!]![1] + jit[b!]![1] + jit[c!]![1]) / 3 - at[1];
-    tri(g, jit[a!]!, jit[c!]!, jit[b!]!, shade(col, 0.82 + 0.3 * (y / radius[1] + 1) / 2));
+    tri(g, jit[a!]!, jit[c!]!, jit[b!]!, shade(col, 0.82 + (0.3 * (y / radius[1] + 1)) / 2));
   }
 }
 
 /** a leaf blade: a thin diamond bent along its midrib */
-function blade(g: Geo, base: Vec3, length: number, width: number, yaw: number, rise: number, col: Rgb, droop = 0.35) {
+function blade(
+  g: Geo,
+  base: Vec3,
+  length: number,
+  width: number,
+  yaw: number,
+  rise: number,
+  col: Rgb,
+  droop = 0.35,
+) {
   const P = (x: number, y: number, z: number) => place([x, y, z], yaw, base);
   const mid = length * 0.5;
   const tipY = rise * length - droop * length * 0.4;
-  const root = P(0, 0, 0), tip = P(length, tipY, 0);
-  const l = P(mid, rise * mid + 0.02, width / 2), r = P(mid, rise * mid + 0.02, -width / 2);
+  const root = P(0, 0, 0),
+    tip = P(length, tipY, 0);
+  const l = P(mid, rise * mid + 0.02, width / 2),
+    r = P(mid, rise * mid + 0.02, -width / 2);
   const lighter = shade(col, 1.12);
   tri(g, root, l, tip, lighter);
   tri(g, root, tip, r, col);
@@ -319,28 +392,47 @@ const PALETTE = {
 function plantGeo(crop: Crop, variant: number): Geo {
   const g = newGeo();
   const j = (i: number) => Math.sin(variant * 9.1 + i * 3.7) * 0.5; // -0.5..0.5
-  const leafCol = variant % 3 === 0 ? PALETTE.leafLight : variant % 3 === 1 ? PALETTE.leaf : PALETTE.leafDeep;
+  const leafCol =
+    variant % 3 === 0 ? PALETTE.leafLight : variant % 3 === 1 ? PALETTE.leaf : PALETTE.leafDeep;
   const stem = (h: number, r = 0.022) => prism(g, [0, 0, 0], r, r * 0.7, h, 5, PALETTE.stem);
   switch (cropNeeds[crop].morphology) {
     case "maize":
     case "sugarcane": {
       const tall = cropNeeds[crop].morphology === "sugarcane" ? 1.15 : 1;
       stem(1.05 * tall, 0.03);
-      for (let i = 0; i < 6; i++) blade(g, [0, 0.18 + i * 0.14 * tall, 0], 0.42 - i * 0.03, 0.07, i * 2.2 + j(i), 0.55, leafCol, 0.55);
-      if (cropNeeds[crop].morphology === "maize") prism(g, [0, 1.05, 0], 0.03, 0, 0.18, 4, PALETTE.grain);
+      for (let i = 0; i < 6; i++)
+        blade(
+          g,
+          [0, 0.18 + i * 0.14 * tall, 0],
+          0.42 - i * 0.03,
+          0.07,
+          i * 2.2 + j(i),
+          0.55,
+          leafCol,
+          0.55,
+        );
+      if (cropNeeds[crop].morphology === "maize")
+        prism(g, [0, 1.05, 0], 0.03, 0, 0.18, 4, PALETTE.grain);
       break;
     }
     case "small-grain":
     case "panicle":
     case "rice": {
       for (let s = 0; s < 4; s++) {
-        const a = s * 1.6 + j(s), r = 0.05;
+        const a = s * 1.6 + j(s),
+          r = 0.05;
         const base: Vec3 = [Math.cos(a) * r, 0, Math.sin(a) * r];
         blade(g, base, 0.55, 0.04, a, 1.4, leafCol, 0.25);
         blade(g, base, 0.4, 0.035, a + 1.1, 1.1, leafCol, 0.4);
         if (cropNeeds[crop].morphology !== "rice" || s % 2 === 0) {
           const head = cropNeeds[crop].morphology === "panicle" ? 0.07 : 0.045;
-          blob(g, [base[0] * 2, 0.78 + j(s) * 0.06, base[2] * 2], [head * 0.6, head * 1.6, head * 0.6], PALETTE.grain, variant + s);
+          blob(
+            g,
+            [base[0] * 2, 0.78 + j(s) * 0.06, base[2] * 2],
+            [head * 0.6, head * 1.6, head * 0.6],
+            PALETTE.grain,
+            variant + s,
+          );
         }
       }
       break;
@@ -350,7 +442,13 @@ function plantGeo(crop: Crop, variant: number): Geo {
       stem(0.32);
       for (let i = 0; i < 7; i++) {
         const a = i * 0.9 + j(i);
-        blob(g, [Math.cos(a) * 0.16, 0.22 + (i % 3) * 0.07, Math.sin(a) * 0.16], [0.1, 0.05, 0.1], leafCol, variant * 7 + i);
+        blob(
+          g,
+          [Math.cos(a) * 0.16, 0.22 + (i % 3) * 0.07, Math.sin(a) * 0.16],
+          [0.1, 0.05, 0.1],
+          leafCol,
+          variant * 7 + i,
+        );
       }
       break;
     }
@@ -359,28 +457,56 @@ function plantGeo(crop: Crop, variant: number): Geo {
       prism(g, [0.09, 0, 0], 0.012, 0.012, 0.62, 4, PALETTE.wood); // stake
       for (let i = 0; i < 6; i++) {
         const a = i * 1.3 + j(i);
-        blob(g, [Math.cos(a) * 0.13, 0.18 + i * 0.07, Math.sin(a) * 0.13], [0.1, 0.06, 0.1], leafCol, variant * 5 + i);
+        blob(
+          g,
+          [Math.cos(a) * 0.13, 0.18 + i * 0.07, Math.sin(a) * 0.13],
+          [0.1, 0.06, 0.1],
+          leafCol,
+          variant * 5 + i,
+        );
       }
-      for (let i = 0; i < 3; i++) blob(g, [Math.cos(i * 2.1) * 0.15, 0.2 + i * 0.09, Math.sin(i * 2.1) * 0.15], [0.04, 0.04, 0.04], PALETTE.fruit, i);
+      for (let i = 0; i < 3; i++)
+        blob(
+          g,
+          [Math.cos(i * 2.1) * 0.15, 0.2 + i * 0.09, Math.sin(i * 2.1) * 0.15],
+          [0.04, 0.04, 0.04],
+          PALETTE.fruit,
+          i,
+        );
       break;
     }
     case "onion": {
       blob(g, [0, 0.04, 0], [0.06, 0.05, 0.06], PALETTE.tuber, variant);
-      for (let i = 0; i < 6; i++) blade(g, [0, 0.05, 0], 0.42, 0.025, i * 1.05 + j(i), 2.4, leafCol, 0.1);
+      for (let i = 0; i < 6; i++)
+        blade(g, [0, 0.05, 0], 0.42, 0.025, i * 1.05 + j(i), 2.4, leafCol, 0.1);
       break;
     }
     case "cotton": {
       stem(0.6, 0.025);
       for (let i = 0; i < 6; i++) {
         const a = i * 1.15 + j(i);
-        blob(g, [Math.cos(a) * 0.15, 0.25 + (i % 3) * 0.1, Math.sin(a) * 0.15], [0.1, 0.06, 0.1], leafCol, variant * 3 + i);
+        blob(
+          g,
+          [Math.cos(a) * 0.15, 0.25 + (i % 3) * 0.1, Math.sin(a) * 0.15],
+          [0.1, 0.06, 0.1],
+          leafCol,
+          variant * 3 + i,
+        );
       }
-      for (let i = 0; i < 4; i++) blob(g, [Math.cos(i * 1.6) * 0.12, 0.42 + (i % 2) * 0.14, Math.sin(i * 1.6) * 0.12], [0.045, 0.045, 0.045], PALETTE.cotton, i);
+      for (let i = 0; i < 4; i++)
+        blob(
+          g,
+          [Math.cos(i * 1.6) * 0.12, 0.42 + (i % 2) * 0.14, Math.sin(i * 1.6) * 0.12],
+          [0.045, 0.045, 0.045],
+          PALETTE.cotton,
+          i,
+        );
       break;
     }
     case "banana": {
       prism(g, [0, 0, 0], 0.07, 0.05, 0.85, 6, PALETTE.stem);
-      for (let i = 0; i < 6; i++) blade(g, [0, 0.82, 0], 0.62, 0.2, i * 1.05 + j(i), 0.5, leafCol, 0.7);
+      for (let i = 0; i < 6; i++)
+        blade(g, [0, 0.82, 0], 0.62, 0.2, i * 1.05 + j(i), 0.5, leafCol, 0.7);
       break;
     }
   }
@@ -402,7 +528,8 @@ function treeGeo(variant: number): Geo {
   const cols = [PALETTE.canopyA, PALETTE.canopyB, PALETTE.canopyC];
   if (variant % 4 === 3) {
     // conifer-like silhouette for variety
-    for (let i = 0; i < 3; i++) prism(g, [0, h * 0.55 + i * 0.75, 0], 1.25 - i * 0.32, 0, 1.4, 7, cols[i % 3]!, i * 0.4);
+    for (let i = 0; i < 3; i++)
+      prism(g, [0, h * 0.55 + i * 0.75, 0], 1.25 - i * 0.32, 0, 1.4, 7, cols[i % 3]!, i * 0.4);
     return g;
   }
   blob(g, [0, h + 0.55, 0], [1.25, 1.0, 1.2], cols[variant % 3]!, variant);
@@ -434,7 +561,8 @@ function smoothstep(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 function terrainHeight(x: number, z: number) {
-  const dx = Math.max(0, Math.abs(x) - FARM.hx - 1.5), dz = Math.max(0, Math.abs(z) - FARM.hz - 1.5);
+  const dx = Math.max(0, Math.abs(x) - FARM.hx - 1.5),
+    dz = Math.max(0, Math.abs(z) - FARM.hz - 1.5);
   const away = smoothstep(0, 14, Math.hypot(dx, dz));
   const hills =
     1.6 * Math.sin(x * 0.085 + 1.3) * Math.cos(z * 0.07) +
@@ -445,18 +573,27 @@ function terrainHeight(x: number, z: number) {
 
 function terrainGeo(): Geo {
   const g = newGeo();
-  const W = 150, D = 120, sx = 75, sz = 60;
+  const W = 150,
+    D = 120,
+    sx = 75,
+    sz = 60;
   const H = (x: number, z: number): Vec3 => [x, terrainHeight(x, z) - 0.05, z];
   for (let i = 0; i < sx; i++)
     for (let k = 0; k < sz; k++) {
-      const x0 = -W / 2 + (i / sx) * W, x1 = -W / 2 + ((i + 1) / sx) * W;
-      const z0 = -D / 2 + (k / sz) * D, z1 = -D / 2 + ((k + 1) / sz) * D;
-      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const x0 = -W / 2 + (i / sx) * W,
+        x1 = -W / 2 + ((i + 1) / sx) * W;
+      const z0 = -D / 2 + (k / sz) * D,
+        z1 = -D / 2 + ((k + 1) / sz) * D;
+      const cx = (x0 + x1) / 2,
+        cz = (z0 + z1) / 2;
       const inside = Math.abs(cx) < FARM.hx + 1 && Math.abs(cz) < FARM.hz + 1;
       const n = 0.5 + 0.5 * Math.sin(cx * 0.9 + cz * 1.7) * Math.cos(cz * 0.6 - cx * 0.4);
       const base = inside ? PALETTE.meadow : mix(PALETTE.grass, PALETTE.grassDark, n * 0.7);
       const col = shade(base, 0.94 + n * 0.1);
-      const a = H(x0, z0), b = H(x1, z0), c = H(x1, z1), d = H(x0, z1);
+      const a = H(x0, z0),
+        b = H(x1, z0),
+        c = H(x1, z1),
+        d = H(x0, z1);
       tri(g, a, d, b, col);
       tri(g, b, d, c, shade(col, 0.97));
     }
@@ -472,7 +609,8 @@ function sceneryGeo(): Geo {
   box(g, [10.2, 0.03, 0], [0.9, 0.06, 18], PALETTE.gravel);
   // fence: posts every 1.6 units with two rails
   const posts: Vec3[] = [];
-  for (let x = -FARM.hx; x <= FARM.hx + 0.01; x += 1.6) posts.push([x, 0, -FARM.hz], [x, 0, FARM.hz]);
+  for (let x = -FARM.hx; x <= FARM.hx + 0.01; x += 1.6)
+    posts.push([x, 0, -FARM.hz], [x, 0, FARM.hz]);
   for (let z = -FARM.hz + 1.6; z < FARM.hz; z += 1.6) posts.push([-FARM.hx, 0, z], [FARM.hx, 0, z]);
   for (const p of posts) box(g, [p[0], 0.45, p[2]], [0.12, 0.9, 0.12], PALETTE.wood);
   for (const y of [0.42, 0.75]) {
@@ -482,14 +620,19 @@ function sceneryGeo(): Geo {
     box(g, [FARM.hx, y, 0], [0.05, 0.06, FARM.hz * 2], shade(PALETTE.wood, 1.08));
   }
   // farmhouse in the north-west corner
-  const hx = -10.4, hz = -7.2;
+  const hx = -10.4,
+    hz = -7.2;
   box(g, [hx, 0.9, hz], [3.2, 1.8, 2.4], PALETTE.wall);
   box(g, [hx + 0.2, 0.55, hz + 1.21], [0.6, 1.1, 0.04], shade(PALETTE.wood, 0.7));
   box(g, [hx - 0.9, 1.1, hz + 1.21], [0.55, 0.45, 0.04], hexRgb("#7fa3b4"));
-  const roofY = 1.8, ridge = 2.75;
-  const rA: Vec3 = [hx - 1.8, roofY, hz - 1.45], rB: Vec3 = [hx + 1.8, roofY, hz - 1.45];
-  const rC: Vec3 = [hx + 1.8, roofY, hz + 1.45], rD: Vec3 = [hx - 1.8, roofY, hz + 1.45];
-  const kA: Vec3 = [hx - 1.8, ridge, hz], kB: Vec3 = [hx + 1.8, ridge, hz];
+  const roofY = 1.8,
+    ridge = 2.75;
+  const rA: Vec3 = [hx - 1.8, roofY, hz - 1.45],
+    rB: Vec3 = [hx + 1.8, roofY, hz - 1.45];
+  const rC: Vec3 = [hx + 1.8, roofY, hz + 1.45],
+    rD: Vec3 = [hx - 1.8, roofY, hz + 1.45];
+  const kA: Vec3 = [hx - 1.8, ridge, hz],
+    kB: Vec3 = [hx + 1.8, ridge, hz];
   quad(g, rA, kA, kB, rB, shade(PALETTE.roof, 0.85));
   quad(g, rD, rC, kB, kA, PALETTE.roof);
   tri(g, rA, rD, kA, shade(PALETTE.wall, 0.9));
@@ -531,12 +674,63 @@ type SceneHandles = {
   probeLight: pc.Entity | null;
 };
 
-const PHASE_LIGHT: Record<Phase, { ambient: Rgb; fog: Rgb; sun: Rgb; intensity: number; pitch: number; yaw: number; density: number }> = {
-  day: { ambient: [0.34, 0.37, 0.4], fog: [0.62, 0.7, 0.72], sun: [1, 0.94, 0.82], intensity: 1.55, pitch: 48, yaw: -35, density: 0.0065 },
-  dawn: { ambient: [0.36, 0.3, 0.32], fog: [0.78, 0.62, 0.52], sun: [1, 0.7, 0.48], intensity: 1.3, pitch: 16, yaw: -70, density: 0.008 },
-  sunset: { ambient: [0.36, 0.28, 0.3], fog: [0.8, 0.55, 0.44], sun: [1, 0.58, 0.36], intensity: 1.25, pitch: 14, yaw: 110, density: 0.008 },
-  dusk: { ambient: [0.2, 0.2, 0.3], fog: [0.36, 0.36, 0.46], sun: [0.75, 0.7, 0.9], intensity: 0.55, pitch: 22, yaw: 130, density: 0.009 },
-  night: { ambient: [0.17, 0.2, 0.3], fog: [0.09, 0.12, 0.19], sun: [0.6, 0.7, 1], intensity: 0.6, pitch: 60, yaw: 160, density: 0.01 },
+const PHASE_LIGHT: Record<
+  Phase,
+  {
+    ambient: Rgb;
+    fog: Rgb;
+    sun: Rgb;
+    intensity: number;
+    pitch: number;
+    yaw: number;
+    density: number;
+  }
+> = {
+  day: {
+    ambient: [0.34, 0.37, 0.4],
+    fog: [0.62, 0.7, 0.72],
+    sun: [1, 0.94, 0.82],
+    intensity: 1.55,
+    pitch: 48,
+    yaw: -35,
+    density: 0.0065,
+  },
+  dawn: {
+    ambient: [0.36, 0.3, 0.32],
+    fog: [0.78, 0.62, 0.52],
+    sun: [1, 0.7, 0.48],
+    intensity: 1.3,
+    pitch: 16,
+    yaw: -70,
+    density: 0.008,
+  },
+  sunset: {
+    ambient: [0.36, 0.28, 0.3],
+    fog: [0.8, 0.55, 0.44],
+    sun: [1, 0.58, 0.36],
+    intensity: 1.25,
+    pitch: 14,
+    yaw: 110,
+    density: 0.008,
+  },
+  dusk: {
+    ambient: [0.2, 0.2, 0.3],
+    fog: [0.36, 0.36, 0.46],
+    sun: [0.75, 0.7, 0.9],
+    intensity: 0.55,
+    pitch: 22,
+    yaw: 130,
+    density: 0.009,
+  },
+  night: {
+    ambient: [0.17, 0.2, 0.3],
+    fog: [0.09, 0.12, 0.19],
+    sun: [0.6, 0.7, 1],
+    intensity: 0.6,
+    pitch: 60,
+    yaw: 160,
+    density: 0.01,
+  },
 };
 
 const PHASE_SKY: Record<Phase, string> = {
@@ -558,7 +752,13 @@ function applyPhase(h: SceneHandles, phase: Phase, dimmed: boolean) {
   h.sun.setEulerAngles(L.pitch, L.yaw, 0);
 }
 
-function makeEntity(h: SceneHandles, mesh: pc.Mesh, parent: pc.Entity, mat: pc.Material = h.material, shadows = true) {
+function makeEntity(
+  h: SceneHandles,
+  mesh: pc.Mesh,
+  parent: pc.Entity,
+  mat: pc.Material = h.material,
+  shadows = true,
+) {
   const e = new h.pc.Entity();
   e.addComponent("render", {
     meshInstances: [new h.pc.MeshInstance(mesh, mat)],
@@ -583,13 +783,25 @@ function toMesh(h: { pc: typeof import("playcanvas"); app: pc.Application }, g: 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-2.5 border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
-      <p className="text-[0.62rem] font-semibold tracking-[0.18em] text-lime-200/80 uppercase">{tr(title)}</p>
+      <p className="text-[0.62rem] font-semibold tracking-[0.18em] text-lime-200/80 uppercase">
+        {tr(title)}
+      </p>
       {children}
     </div>
   );
 }
 
-function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }) {
+function Select({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
   return (
     <label className="block text-xs">
       <span className="mb-1 block text-white/55">{tr(label)}</span>
@@ -611,7 +823,19 @@ function Select({ label, value, onChange, options }: { label: string; value: str
   );
 }
 
-function Range({ label, value, onChange, max = 100, suffix = "%" }: { label: string; value: number; onChange: (n: number) => void; max?: number; suffix?: string }) {
+function Range({
+  label,
+  value,
+  onChange,
+  max = 100,
+  suffix = "%",
+}: {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  max?: number;
+  suffix?: string;
+}) {
   return (
     <label className="block text-xs">
       <span className="mb-1 flex justify-between text-white/55">
@@ -633,7 +857,8 @@ function Range({ label, value, onChange, max = 100, suffix = "%" }: { label: str
   );
 }
 
-const glass = "rounded-2xl border border-white/10 bg-[#0d1d14]/80 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] backdrop-blur-md";
+const glass =
+  "rounded-2xl border border-white/10 bg-[#0d1d14]/80 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] backdrop-blur-md";
 
 // ───────────────────────────── component ─────────────────────────────
 
@@ -641,13 +866,22 @@ export function FarmSimulationStage() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<SceneHandles | null>(null);
-  const orbit = useRef({ yaw: 35, pitch: 30, distance: 27, target: { yaw: 35, pitch: 30, distance: 27 } });
+  const orbit = useRef({
+    yaw: 35,
+    pitch: 30,
+    distance: 27,
+    target: { yaw: 35, pitch: 30, distance: 27 },
+  });
   const motionRef = useRef({ paused: false, wind: 8 });
   const defaultDistance = useRef(27);
 
   const [location, setLocation] = useState("Nashik, Maharashtra");
-  const [customLat, setCustomLat] = useState(String(locationCoordinates["Nagpur, Maharashtra"]![0]));
-  const [customLon, setCustomLon] = useState(String(locationCoordinates["Nagpur, Maharashtra"]![1]));
+  const [customLat, setCustomLat] = useState(
+    String(locationCoordinates["Nagpur, Maharashtra"]![0]),
+  );
+  const [customLon, setCustomLon] = useState(
+    String(locationCoordinates["Nagpur, Maharashtra"]![1]),
+  );
   const [crop, setCrop] = useState<Crop>("Maize");
   const [weather, setWeather] = useState<Weather>("Current");
   const [forecastMode, setForecastMode] = useState<ForecastMode>("seven-day");
@@ -674,16 +908,27 @@ export function FarmSimulationStage() {
     const timer = window.setInterval(syncClock, 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const selectedClock = timeMode === "live" ? clock : new Date(`2026-01-01T${timeModeClock[timeMode]}:00`);
+  const selectedClock =
+    timeMode === "live" ? clock : new Date(`2026-01-01T${timeModeClock[timeMode]}:00`);
   const phase: Phase = selectedClock ? timeOfDay(selectedClock) : "day";
   const phaseLabel =
-    phase === "night" ? "Night" : phase === "dawn" ? "Sunrise" : phase === "sunset" ? "Sunset" : phase === "dusk" ? "Dusk" : "Daylight";
+    phase === "night"
+      ? "Night"
+      : phase === "dawn"
+        ? "Sunrise"
+        : phase === "sunset"
+          ? "Sunset"
+          : phase === "dusk"
+            ? "Dusk"
+            : "Daylight";
 
   // ── live weather ──
   const coords = useMemo<[number, number] | null>(() => {
     if (location !== CUSTOM_LOCATION) return locationCoordinates[location] ?? null;
-    const lat = Number(customLat), lon = Number(customLon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    const lat = Number(customLat),
+      lon = Number(customLon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+      return null;
     return [lat, lon];
   }, [location, customLat, customLon]);
   const [weatherApi, setWeatherApi] = useState<WeatherApiState | null>(null);
@@ -692,41 +937,58 @@ export function FarmSimulationStage() {
     if (!coords) return;
     const [latitude, longitude] = coords;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      setWeatherApiLoading(true);
-      fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean&forecast_days=7&timezone=auto`,
-        { signal: controller.signal },
-      )
-        .then((response) => {
-          if (!response.ok) throw new Error("Weather API unavailable");
-          return response.json() as Promise<{
-            current: { temperature_2m: number; relative_humidity_2m: number; precipitation: number; wind_speed_10m: number };
-            daily: { time: string[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_sum: number[]; relative_humidity_2m_mean: number[] };
-          }>;
-        })
-        .then((data) => {
-          setWeatherApi({
-            source: "Open-Meteo forecast",
-            current: {
-              temperature: data.current.temperature_2m,
-              humidity: data.current.relative_humidity_2m,
-              rain: data.current.precipitation,
-              wind: data.current.wind_speed_10m,
-            },
-            forecast: data.daily.time.map((_, index) => ({
-              day: index === 0 ? "Today" : `D+${index}`,
-              temperature: Math.round((data.daily.temperature_2m_max[index]! + data.daily.temperature_2m_min[index]!) / 2),
-              rain: Math.round(data.daily.precipitation_sum[index] ?? 0),
-              humidity: Math.round(data.daily.relative_humidity_2m_mean[index] ?? 0),
-            })),
-          });
-        })
-        .catch((err: unknown) => {
-          if (!(err instanceof DOMException && err.name === "AbortError")) setWeatherApi(null);
-        })
-        .finally(() => setWeatherApiLoading(false));
-    }, location === CUSTOM_LOCATION ? 500 : 0); // wait for typing to settle on custom coordinates
+    const timer = window.setTimeout(
+      () => {
+        setWeatherApiLoading(true);
+        fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean&forecast_days=7&timezone=auto`,
+          { signal: controller.signal },
+        )
+          .then((response) => {
+            if (!response.ok) throw new Error("Weather API unavailable");
+            return response.json() as Promise<{
+              current: {
+                temperature_2m: number;
+                relative_humidity_2m: number;
+                precipitation: number;
+                wind_speed_10m: number;
+              };
+              daily: {
+                time: string[];
+                temperature_2m_max: number[];
+                temperature_2m_min: number[];
+                precipitation_sum: number[];
+                relative_humidity_2m_mean: number[];
+              };
+            }>;
+          })
+          .then((data) => {
+            setWeatherApi({
+              source: "Open-Meteo forecast",
+              current: {
+                temperature: data.current.temperature_2m,
+                humidity: data.current.relative_humidity_2m,
+                rain: data.current.precipitation,
+                wind: data.current.wind_speed_10m,
+              },
+              forecast: data.daily.time.map((_, index) => ({
+                day: index === 0 ? "Today" : `D+${index}`,
+                temperature: Math.round(
+                  (data.daily.temperature_2m_max[index]! + data.daily.temperature_2m_min[index]!) /
+                    2,
+                ),
+                rain: Math.round(data.daily.precipitation_sum[index] ?? 0),
+                humidity: Math.round(data.daily.relative_humidity_2m_mean[index] ?? 0),
+              })),
+            });
+          })
+          .catch((err: unknown) => {
+            if (!(err instanceof DOMException && err.name === "AbortError")) setWeatherApi(null);
+          })
+          .finally(() => setWeatherApiLoading(false));
+      },
+      location === CUSTOM_LOCATION ? 500 : 0,
+    ); // wait for typing to settle on custom coordinates
     return () => {
       window.clearTimeout(timer);
       controller.abort();
@@ -734,7 +996,11 @@ export function FarmSimulationStage() {
   }, [coords, location]);
 
   // Until live weather arrives, the farm profile's last reading stands in (rather than 0 °C / 0 %).
-  const fallbackWeather = { temperature: farm.weather.temp, rain: 0, humidity: farm.weather.humidity };
+  const fallbackWeather = {
+    temperature: farm.weather.temp,
+    rain: 0,
+    humidity: farm.weather.humidity,
+  };
   const usingFallback = weather === "Current" && forecastMode !== "custom" && !weatherApi;
   const weatherValues =
     weather === "Dry spell"
@@ -744,9 +1010,24 @@ export function FarmSimulationStage() {
         : weather === "Heat wave"
           ? { temperature: 42, rain: 0, humidity: 28 }
           : (weatherApi?.current ?? fallbackWeather);
-  const values = forecastMode === "custom" ? { temperature: customTemp, rain: customRain, humidity: customHumidity } : weatherValues;
+  const values =
+    forecastMode === "custom"
+      ? { temperature: customTemp, rain: customRain, humidity: customHumidity }
+      : weatherValues;
 
-  const result = simulate(crop, weather, moisture, nitrogen, phosphorous, potassium, irrigationAmount, irrigationDuration, values.temperature, values.rain, values.humidity);
+  const result = simulate(
+    crop,
+    weather,
+    moisture,
+    nitrogen,
+    phosphorous,
+    potassium,
+    irrigationAmount,
+    irrigationDuration,
+    values.temperature,
+    values.rain,
+    values.humidity,
+  );
 
   const forecast =
     forecastMode === "seven-day" && weather === "Current" && weatherApi?.forecast.length
@@ -757,13 +1038,30 @@ export function FarmSimulationStage() {
               ? { ...values }
               : {
                   temperature: values.temperature + (i % 3) - 1,
-                  rain: Math.max(0, values.rain + (weather === "Heavy rain" ? (i % 2) * 16 : weather === "Dry spell" ? 0 : i === 3 ? 14 : 2)),
+                  rain: Math.max(
+                    0,
+                    values.rain +
+                      (weather === "Heavy rain"
+                        ? (i % 2) * 16
+                        : weather === "Dry spell"
+                          ? 0
+                          : i === 3
+                            ? 14
+                            : 2),
+                  ),
                   humidity: clamp(values.humidity + (i % 2 ? 5 : -3)),
                 };
           return { day: i === 0 ? "Today" : `D+${i}`, ...wave };
         });
 
-  const wind = weather === "Current" ? Math.round(weatherApi?.current.wind ?? farm.weather.wind) : weather === "Heavy rain" ? 22 : weather === "Heat wave" ? 14 : 9;
+  const wind =
+    weather === "Current"
+      ? Math.round(weatherApi?.current.wind ?? farm.weather.wind)
+      : weather === "Heavy rain"
+        ? 22
+        : weather === "Heat wave"
+          ? 14
+          : 9;
   motionRef.current.wind = wind;
   motionRef.current.paused = paused;
 
@@ -774,11 +1072,52 @@ export function FarmSimulationStage() {
         const zone = zones[i] ?? zones[0]!;
         const r =
           zone.id === selectedZone
-            ? simulate(crop, weather, moisture, nitrogen, phosphorous, potassium, irrigationAmount, irrigationDuration, values.temperature, values.rain, values.humidity)
-            : simulate(crop, weather, zone.moisture ?? moisture, nitrogen, phosphorous, potassium, irrigationAmount, irrigationDuration, values.temperature, values.rain, values.humidity);
-        return { zoneId: zone.id, moisture: zone.id === selectedZone ? moisture : zone.moisture, r };
+            ? simulate(
+                crop,
+                weather,
+                moisture,
+                nitrogen,
+                phosphorous,
+                potassium,
+                irrigationAmount,
+                irrigationDuration,
+                values.temperature,
+                values.rain,
+                values.humidity,
+              )
+            : simulate(
+                crop,
+                weather,
+                zone.moisture ?? moisture,
+                nitrogen,
+                phosphorous,
+                potassium,
+                irrigationAmount,
+                irrigationDuration,
+                values.temperature,
+                values.rain,
+                values.humidity,
+              );
+        return {
+          zoneId: zone.id,
+          moisture: zone.id === selectedZone ? moisture : zone.moisture,
+          r,
+        };
       }),
-    [crop, weather, moisture, nitrogen, phosphorous, potassium, irrigationAmount, irrigationDuration, values.temperature, values.rain, values.humidity, selectedZone],
+    [
+      crop,
+      weather,
+      moisture,
+      nitrogen,
+      phosphorous,
+      potassium,
+      irrigationAmount,
+      irrigationDuration,
+      values.temperature,
+      values.rain,
+      values.humidity,
+      selectedZone,
+    ],
   );
 
   // ── build the world once ──
@@ -793,7 +1132,9 @@ export function FarmSimulationStage() {
         if (disposed) return;
         let app: pc.Application;
         try {
-          app = new pcMod.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: true } });
+          app = new pcMod.Application(canvas, {
+            graphicsDeviceOptions: { antialias: true, alpha: true },
+          });
         } catch {
           setWebglError(true);
           return;
@@ -830,7 +1171,17 @@ export function FarmSimulationStage() {
         app.root.addChild(world);
         const crops = new pcMod.Entity("Crops");
         world.addChild(crops);
-        const h: SceneHandles = { pc: pcMod, app, camera: null!, sun: null!, material, glow, crops, plants: [], probeLight: null };
+        const h: SceneHandles = {
+          pc: pcMod,
+          app,
+          camera: null!,
+          sun: null!,
+          material,
+          glow,
+          crops,
+          plants: [],
+          probeLight: null,
+        };
 
         makeEntity(h, toMesh(h, terrainGeo()), world, material, false);
         makeEntity(h, toMesh(h, sceneryGeo()), world);
@@ -839,10 +1190,11 @@ export function FarmSimulationStage() {
         const treeMeshes = [0, 1, 2, 3, 4, 5].map((v) => toMesh(h, treeGeo(v)));
         const shrubMeshes = [0, 1].map((v) => toMesh(h, shrubGeo(v)));
         let seed = 7;
-        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         let placed = 0;
         for (let tries = 0; placed < 70 && tries < 600; tries++) {
-          const x = (rnd() - 0.5) * 120, z = (rnd() - 0.5) * 95;
+          const x = (rnd() - 0.5) * 120,
+            z = (rnd() - 0.5) * 95;
           if (Math.abs(x) < FARM.hx + 3 && Math.abs(z) < FARM.hz + 3) continue;
           const e = makeEntity(h, treeMeshes[placed % treeMeshes.length]!, world);
           const s = 0.8 + rnd() * 0.6;
@@ -858,19 +1210,33 @@ export function FarmSimulationStage() {
           e.setLocalPosition(x, 0, -FARM.hz - 2.4 - (i % 2) * 0.8);
           e.setLocalEulerAngles(0, i * 47, 0);
         }
-        for (const [x, z] of [[-12, -5.4], [-8.4, -8.6], [-11.6, -9.2]] as const) {
+        for (const [x, z] of [
+          [-12, -5.4],
+          [-8.4, -8.6],
+          [-11.6, -9.2],
+        ] as const) {
           const e = makeEntity(h, shrubMeshes[(x * 3) & 1]!, world);
           e.setLocalPosition(x, 0, z);
         }
 
         const camera = new pcMod.Entity("Camera");
-        camera.addComponent("camera", { clearColor: new pcMod.Color(0, 0, 0, 0), farClip: 160, fov: 42 });
-        const cam = camera.camera as pc.CameraComponent & { toneMapping?: number; gammaCorrection?: number };
-        if ("toneMapping" in cam && pcMod.TONEMAP_ACES !== undefined) cam.toneMapping = pcMod.TONEMAP_ACES;
+        camera.addComponent("camera", {
+          clearColor: new pcMod.Color(0, 0, 0, 0),
+          farClip: 160,
+          fov: 42,
+        });
+        const cam = camera.camera as pc.CameraComponent & {
+          toneMapping?: number;
+          gammaCorrection?: number;
+        };
+        if ("toneMapping" in cam && pcMod.TONEMAP_ACES !== undefined)
+          cam.toneMapping = pcMod.TONEMAP_ACES;
         app.root.addChild(camera);
 
         const sun = new pcMod.Entity("Sun");
-        const pcfConst = (pcMod as unknown as Record<string, number>)["SHADOW_PCF3_32F"] ?? (pcMod as unknown as Record<string, number>)["SHADOW_PCF3"];
+        const pcfConst =
+          (pcMod as unknown as Record<string, number>)["SHADOW_PCF3_32F"] ??
+          (pcMod as unknown as Record<string, number>)["SHADOW_PCF3"];
         sun.addComponent("light", {
           type: "directional",
           castShadows: true,
@@ -894,8 +1260,13 @@ export function FarmSimulationStage() {
           o.yaw += (o.target.yaw - o.yaw) * k;
           o.pitch += (o.target.pitch - o.pitch) * k;
           o.distance += (o.target.distance - o.distance) * k;
-          const yaw = (o.yaw * Math.PI) / 180, pitch = (o.pitch * Math.PI) / 180;
-          camera.setPosition(Math.sin(yaw) * Math.cos(pitch) * o.distance, Math.sin(pitch) * o.distance, Math.cos(yaw) * Math.cos(pitch) * o.distance);
+          const yaw = (o.yaw * Math.PI) / 180,
+            pitch = (o.pitch * Math.PI) / 180;
+          camera.setPosition(
+            Math.sin(yaw) * Math.cos(pitch) * o.distance,
+            Math.sin(pitch) * o.distance,
+            Math.cos(yaw) * Math.cos(pitch) * o.distance,
+          );
           camera.lookAt(0.8, 0, 0);
         };
         let time = 0;
@@ -919,7 +1290,8 @@ export function FarmSimulationStage() {
         };
         const onMove = (e: PointerEvent) => {
           if (!drag) return;
-          const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          const dx = e.clientX - drag.x,
+            dy = e.clientY - drag.y;
           drag.moved += Math.abs(dx) + Math.abs(dy);
           drag.x = e.clientX;
           drag.y = e.clientY;
@@ -930,12 +1302,24 @@ export function FarmSimulationStage() {
         const onUp = (e: PointerEvent) => {
           if (drag && drag.moved < 5) {
             const rect = canvas.getBoundingClientRect();
-            const near = camera.camera!.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, camera.camera!.nearClip);
-            const far = camera.camera!.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, camera.camera!.farClip);
+            const near = camera.camera!.screenToWorld(
+              e.clientX - rect.left,
+              e.clientY - rect.top,
+              camera.camera!.nearClip,
+            );
+            const far = camera.camera!.screenToWorld(
+              e.clientX - rect.left,
+              e.clientY - rect.top,
+              camera.camera!.farClip,
+            );
             const t = (0.2 - near.y) / (far.y - near.y);
             if (t > 0 && t < 1) {
-              const x = near.x + (far.x - near.x) * t, z = near.z + (far.z - near.z) * t;
-              const hit = FIELD_CENTERS.findIndex(([cx, cz]) => Math.abs(x - cx) < FIELD.w / 2 + 0.35 && Math.abs(z - cz) < FIELD.d / 2 + 0.35);
+              const x = near.x + (far.x - near.x) * t,
+                z = near.z + (far.z - near.z) * t;
+              const hit = FIELD_CENTERS.findIndex(
+                ([cx, cz]) =>
+                  Math.abs(x - cx) < FIELD.w / 2 + 0.35 && Math.abs(z - cz) < FIELD.d / 2 + 0.35,
+              );
               const zone = hit >= 0 ? zones[hit] : undefined;
               if (zone) setSelectedZone(zone.id);
             }
@@ -992,11 +1376,24 @@ export function FarmSimulationStage() {
     const variants = [0, 1, 2].map((v) => toMesh(h, plantGeo(crop, v)));
     const dead = toMesh(h, deadGeo());
     const morph = cropNeeds[crop].morphology;
-    const baseScale = morph === "banana" ? 1.25 : morph === "sugarcane" || morph === "maize" ? 1.15 : morph === "tomato" || morph === "cotton" ? 0.95 : 0.8;
+    const baseScale =
+      morph === "banana"
+        ? 1.25
+        : morph === "sugarcane" || morph === "maize"
+          ? 1.15
+          : morph === "tomato" || morph === "cotton"
+            ? 0.95
+            : 0.8;
     FIELD_CENTERS.forEach(([cx, cz], fi) => {
       const f = fieldResults[fi]!;
       const stressed = f.r.survivalFraction < 0.48;
-      const bed = makeEntity(h, toMesh(h, bedGeo(f.moisture, stressed)), h.crops, h.material, false);
+      const bed = makeEntity(
+        h,
+        toMesh(h, bedGeo(f.moisture, stressed)),
+        h.crops,
+        h.material,
+        false,
+      );
       bed.setLocalPosition(cx, 0, cz);
       const alive = Math.round(32 * f.r.survivalFraction);
       for (let row = 0; row < 4; row++)
@@ -1010,12 +1407,14 @@ export function FarmSimulationStage() {
           e.setLocalScale(s, s, s);
           const yaw = (idx * 67 + fi * 31) % 360;
           e.setLocalEulerAngles(0, yaw, 0);
-          if (isAlive) h.plants.push({ e, phase: idx * 0.7 + fi, yaw, amp: morph === "banana" ? 0.6 : 1 });
+          if (isAlive)
+            h.plants.push({ e, phase: idx * 0.7 + fi, yaw, amp: morph === "banana" ? 0.6 : 1 });
         }
       if (f.zoneId === selectedZone) {
         // lime outline around the selected bed and a soil probe with a blinking status light
         const ring = newGeo();
-        const hw = FIELD.w / 2 + 0.12, hd = FIELD.d / 2 + 0.12;
+        const hw = FIELD.w / 2 + 0.12,
+          hd = FIELD.d / 2 + 0.12;
         box(ring, [0, 0.19, -hd], [hw * 2 + 0.1, 0.05, 0.07], [1, 1, 1]);
         box(ring, [0, 0.19, hd], [hw * 2 + 0.1, 0.05, 0.07], [1, 1, 1]);
         box(ring, [-hw, 0.19, 0], [0.07, 0.05, hd * 2], [1, 1, 1]);
@@ -1085,7 +1484,10 @@ export function FarmSimulationStage() {
           label="Location"
           value={location}
           onChange={setLocation}
-          options={[...Object.keys(locationCoordinates), CUSTOM_LOCATION].map((l) => ({ value: l, label: tr(l) }))}
+          options={[...Object.keys(locationCoordinates), CUSTOM_LOCATION].map((l) => ({
+            value: l,
+            label: tr(l),
+          }))}
         />
         {location === CUSTOM_LOCATION && (
           <div className="grid grid-cols-2 gap-2">
@@ -1105,10 +1507,19 @@ export function FarmSimulationStage() {
                 />
               </label>
             ))}
-            {!coords && <p className="col-span-2 text-[0.65rem] text-amber-200">{tr("Enter a valid latitude and longitude.")}</p>}
+            {!coords && (
+              <p className="col-span-2 text-[0.65rem] text-amber-200">
+                {tr("Enter a valid latitude and longitude.")}
+              </p>
+            )}
           </div>
         )}
-        <Select label="Crop" value={crop} onChange={(v) => setCrop(v as Crop)} options={Object.keys(cropNeeds).map((c) => ({ value: c, label: tr(c) }))} />
+        <Select
+          label="Crop"
+          value={crop}
+          onChange={(v) => setCrop(v as Crop)}
+          options={Object.keys(cropNeeds).map((c) => ({ value: c, label: tr(c) }))}
+        />
         <div>
           <span className="mb-1 block text-xs text-white/55">{tr("Zone")}</span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -1119,7 +1530,9 @@ export function FarmSimulationStage() {
                 onClick={() => setSelectedZone(zone.id)}
                 className={cn(
                   "h-8 rounded-lg border text-[0.7rem] font-medium transition-colors",
-                  selectedZone === zone.id ? "border-lime-200/70 bg-lime-200/20 text-white" : "border-white/10 bg-white/[0.04] text-white/60 hover:bg-white/10",
+                  selectedZone === zone.id
+                    ? "border-lime-200/70 bg-lime-200/20 text-white"
+                    : "border-white/10 bg-white/[0.04] text-white/60 hover:bg-white/10",
                 )}
               >
                 {zone.label.replace("Zone ", "")}
@@ -1133,7 +1546,10 @@ export function FarmSimulationStage() {
           label="Weather scenario"
           value={weather}
           onChange={(v) => setWeather(v as Weather)}
-          options={(["Current", "Dry spell", "Heavy rain", "Heat wave"] as const).map((w) => ({ value: w, label: tr(w) }))}
+          options={(["Current", "Dry spell", "Heavy rain", "Heat wave"] as const).map((w) => ({
+            value: w,
+            label: tr(w),
+          }))}
         />
         <Select
           label="Forecast horizon"
@@ -1147,8 +1563,20 @@ export function FarmSimulationStage() {
         />
         {forecastMode === "custom" && (
           <div className="space-y-2 rounded-xl border border-amber-200/15 bg-amber-100/[0.04] p-2.5">
-            <Range label="Temperature" value={customTemp} onChange={setCustomTemp} max={50} suffix="°C" />
-            <Range label="Rainfall" value={customRain} onChange={setCustomRain} max={80} suffix=" mm" />
+            <Range
+              label="Temperature"
+              value={customTemp}
+              onChange={setCustomTemp}
+              max={50}
+              suffix="°C"
+            />
+            <Range
+              label="Rainfall"
+              value={customRain}
+              onChange={setCustomRain}
+              max={80}
+              suffix=" mm"
+            />
             <Range label="Humidity" value={customHumidity} onChange={setCustomHumidity} />
           </div>
         )}
@@ -1191,13 +1619,28 @@ export function FarmSimulationStage() {
               min="1"
               max="180"
               value={irrigationDuration}
-              onChange={(e) => setIrrigationDuration(Math.max(1, Math.min(180, Number(e.target.value) || 1)))}
+              onChange={(e) =>
+                setIrrigationDuration(Math.max(1, Math.min(180, Number(e.target.value) || 1)))
+              }
               className="h-8 w-full rounded-lg border border-white/12 bg-white/[0.06] px-2 text-[0.78rem] text-white focus:border-lime-200/60 focus:outline-none"
             />
           </label>
         </div>
-        <Range label="Amount" value={irrigationAmount} onChange={setIrrigationAmount} max={80} suffix=" mm" />
-        <p className="text-[0.66rem] text-sky-200/80">{tr("Every day at {0} · {1} mm for {2} min".replace("{0}", irrigationStart).replace("{1}", String(irrigationAmount)).replace("{2}", String(irrigationDuration)))}</p>
+        <Range
+          label="Amount"
+          value={irrigationAmount}
+          onChange={setIrrigationAmount}
+          max={80}
+          suffix=" mm"
+        />
+        <p className="text-[0.66rem] text-sky-200/80">
+          {tr(
+            "Every day at {0} · {1} mm for {2} min"
+              .replace("{0}", irrigationStart)
+              .replace("{1}", String(irrigationAmount))
+              .replace("{2}", String(irrigationDuration)),
+          )}
+        </p>
       </Section>
       <div className="flex gap-2 border-t border-white/10 pt-3">
         <button
@@ -1222,7 +1665,9 @@ export function FarmSimulationStage() {
   const forecastStrip = (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[0.62rem] font-semibold tracking-[0.18em] text-white/70 uppercase">{tr("7-day forecast")}</span>
+        <span className="text-[0.62rem] font-semibold tracking-[0.18em] text-white/70 uppercase">
+          {tr("7-day forecast")}
+        </span>
         <span className="flex items-center gap-1.5 text-[0.6rem] text-white/45">
           <CloudRain className="size-3.5 text-sky-200/80" />
           {weatherApiLoading
@@ -1234,9 +1679,14 @@ export function FarmSimulationStage() {
       </div>
       <div className="grid grid-cols-7 gap-1">
         {forecast.map((day) => (
-          <div key={day.day} className="rounded-lg bg-white/[0.06] px-0.5 py-1.5 text-center text-[0.6rem] leading-tight">
+          <div
+            key={day.day}
+            className="rounded-lg bg-white/[0.06] px-0.5 py-1.5 text-center text-[0.6rem] leading-tight"
+          >
             <div className="font-semibold text-white/80">{tr(day.day)}</div>
-            <div className="mt-0.5 text-[0.72rem] font-semibold text-amber-200 tabular-nums">{day.temperature}°</div>
+            <div className="mt-0.5 text-[0.72rem] font-semibold text-amber-200 tabular-nums">
+              {day.temperature}°
+            </div>
             <div className="text-sky-200/90 tabular-nums">{day.rain} mm</div>
             <div className="text-white/45 tabular-nums">{day.humidity}%</div>
           </div>
@@ -1253,15 +1703,21 @@ export function FarmSimulationStage() {
         </span>
         <Leaf className="size-4 text-lime-200" />
       </div>
-      <div className={cn("mb-3 rounded-lg border px-2.5 py-1.5 text-xs font-semibold", statusTone)}>{tr(statusLabel[result.status])}</div>
+      <div className={cn("mb-3 rounded-lg border px-2.5 py-1.5 text-xs font-semibold", statusTone)}>
+        {tr(statusLabel[result.status])}
+      </div>
       <div className="mb-1 flex justify-between text-xs text-white/60">
         <span>{tr("Surviving stand")}</span>
         <span className="text-lime-200 tabular-nums">
-          {Math.round(result.survivalFraction * 32)}/32 · {tr("{0}% lost".replace("{0}", String(result.deadPercent)))}
+          {Math.round(result.survivalFraction * 32)}/32 ·{" "}
+          {tr("{0}% lost".replace("{0}", String(result.deadPercent)))}
         </span>
       </div>
       <div className="h-1.5 rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-[#cdf546] transition-[width] duration-500" style={{ width: `${result.survivalFraction * 100}%` }} />
+        <div
+          className="h-full rounded-full bg-[#cdf546] transition-[width] duration-500"
+          style={{ width: `${result.survivalFraction * 100}%` }}
+        />
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
         {(
@@ -1286,11 +1742,17 @@ export function FarmSimulationStage() {
 
   return (
     <section className="relative isolate -mx-4 overflow-hidden rounded-3xl border border-black/10 bg-[#0d1d14] shadow-[0_30px_60px_-30px_rgba(12,55,27,0.55)] sm:-mx-6 lg:-mx-8">
-      <div ref={wrapRef} className="relative h-[440px] lg:h-[720px]" style={{ backgroundImage: PHASE_SKY[phase] }}>
+      <div
+        ref={wrapRef}
+        className="relative h-[440px] lg:h-[720px]"
+        style={{ backgroundImage: PHASE_SKY[phase] }}
+      >
         <canvas
           ref={canvasRef}
           className="absolute inset-0 block h-full w-full cursor-grab touch-none active:cursor-grabbing"
-          aria-label={tr("3D simulation of the farm plot; drag to orbit, scroll to zoom, click a field to select it")}
+          aria-label={tr(
+            "3D simulation of the farm plot; drag to orbit, scroll to zoom, click a field to select it",
+          )}
         />
         {webglError && (
           <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/80">
@@ -1305,7 +1767,9 @@ export function FarmSimulationStage() {
             {tr(phaseLabel)} · {selectedClock ? formatClock(selectedClock) : "--:--"}
           </span>
           <span className="text-white/35">|</span>
-          <span className="max-w-[9rem] truncate">{location === CUSTOM_LOCATION && coords ? `${coords[0]}, ${coords[1]}` : tr(location)}</span>
+          <span className="max-w-[9rem] truncate">
+            {location === CUSTOM_LOCATION && coords ? `${coords[0]}, ${coords[1]}` : tr(location)}
+          </span>
         </div>
 
         <div className="absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 rounded-full border border-white/12 bg-[#0d1d14]/60 py-1 pr-1 pl-3.5 text-[0.65rem] text-white/70 backdrop-blur-md md:flex lg:bottom-4">
@@ -1349,13 +1813,19 @@ export function FarmSimulationStage() {
           className={cn(
             glass,
             "order-3 p-4 sm:col-span-2 lg:absolute lg:top-4 lg:left-4 lg:z-10 lg:w-[300px] lg:overflow-y-auto lg:transition-[transform,opacity] lg:duration-300",
-            panelOpen ? "lg:max-h-[calc(100%-2rem)] lg:opacity-100" : "lg:pointer-events-none lg:-translate-x-[110%] lg:opacity-0",
+            panelOpen
+              ? "lg:max-h-[calc(100%-2rem)] lg:opacity-100"
+              : "lg:pointer-events-none lg:-translate-x-[110%] lg:opacity-0",
           )}
         >
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <p className="text-[0.62rem] font-semibold tracking-[0.2em] text-lime-200 uppercase">{tr("Control center")}</p>
-              <p className="mt-0.5 text-[0.68rem] text-white/50">{tr("Change an input and the field responds")}</p>
+              <p className="text-[0.62rem] font-semibold tracking-[0.2em] text-lime-200 uppercase">
+                {tr("Control center")}
+              </p>
+              <p className="mt-0.5 text-[0.68rem] text-white/50">
+                {tr("Change an input and the field responds")}
+              </p>
             </div>
             <button
               type="button"
@@ -1379,8 +1849,22 @@ export function FarmSimulationStage() {
           </button>
         )}
 
-        <div className={cn(glass, "order-2 p-3.5 lg:absolute lg:top-16 lg:right-4 lg:z-10 lg:w-[340px]")}>{forecastStrip}</div>
-        <div className={cn(glass, "order-1 p-4 lg:absolute lg:right-4 lg:bottom-4 lg:z-10 lg:w-[280px]")}>{resultCard}</div>
+        <div
+          className={cn(
+            glass,
+            "order-2 p-3.5 lg:absolute lg:top-16 lg:right-4 lg:z-10 lg:w-[340px]",
+          )}
+        >
+          {forecastStrip}
+        </div>
+        <div
+          className={cn(
+            glass,
+            "order-1 p-4 lg:absolute lg:right-4 lg:bottom-4 lg:z-10 lg:w-[280px]",
+          )}
+        >
+          {resultCard}
+        </div>
       </div>
     </section>
   );

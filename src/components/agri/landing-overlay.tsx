@@ -242,47 +242,59 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
         }}
       >
         <div className="cropify-island-float absolute inset-0">
-        <img
-          src="/landing/cropify-barren.jpg"
-          alt="Cropify — barren farmland before digitalization; move your pointer over the scene to preview thriving precision agriculture"
-          className="block h-full w-full object-contain select-none"
-          draggable={false}
-          fetchPriority="high"
-        />
-
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          {DUST.map((d, i) => (
-            <span
-              key={i}
-              className="cropify-dust"
-              style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }}
-            />
-          ))}
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="cropify-lush-reveal pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <video
-            ref={videoRef}
-            src="/landing/cropify-lush.mp4"
-            poster="/landing/cropify-lush.jpg"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
+          <img
+            src="/landing/cropify-barren.jpg"
+            alt="Cropify — barren farmland before digitalization; move your pointer over the scene to preview thriving precision agriculture"
             className="block h-full w-full object-contain select-none"
+            draggable={false}
+            fetchPriority="high"
           />
-          {POLLEN.map((d, i) => (
-            <span
-              key={i}
-              className="cropify-pollen"
-              style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s`, width: `${d.size}px`, height: `${d.size}px` }}
+
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {DUST.map((d, i) => (
+              <span
+                key={i}
+                className="cropify-dust"
+                style={{
+                  left: `${d.x}%`,
+                  top: `${d.y}%`,
+                  animationDelay: `${d.delay}s`,
+                  animationDuration: `${d.dur}s`,
+                }}
+              />
+            ))}
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="cropify-lush-reveal pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <video
+              ref={videoRef}
+              src="/landing/cropify-lush.mp4"
+              poster="/landing/cropify-lush.jpg"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              className="block h-full w-full object-contain select-none"
             />
-          ))}
-        </div>
+            {POLLEN.map((d, i) => (
+              <span
+                key={i}
+                className="cropify-pollen"
+                style={{
+                  left: `${d.x}%`,
+                  top: `${d.y}%`,
+                  animationDelay: `${d.delay}s`,
+                  animationDuration: `${d.dur}s`,
+                  width: `${d.size}px`,
+                  height: `${d.size}px`,
+                }}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
