@@ -6,22 +6,24 @@ interface LandingOverlayProps {
 }
 
 // Deterministic layouts (identical on server and client, so hydration matches).
+// Values are rounded so the server and browser serialise identical style strings.
 const seeded = (n: number) => {
   const x = Math.sin(n * 127.1) * 43758.5453;
-  return x - Math.floor(x);
+  return Math.round((x - Math.floor(x)) * 1000) / 1000;
 };
+const r1 = (n: number) => Math.round(n * 10) / 10;
 const POLLEN = Array.from({ length: 26 }, (_, i) => ({
-  x: 12 + seeded(i + 1) * 76,
-  y: 38 + seeded(i + 40) * 30,
-  delay: -seeded(i + 80) * 9,
-  dur: 6 + seeded(i + 120) * 6,
+  x: r1(12 + seeded(i + 1) * 76),
+  y: r1(38 + seeded(i + 40) * 30),
+  delay: r1(-seeded(i + 80) * 9),
+  dur: r1(6 + seeded(i + 120) * 6),
   size: 4 + Math.round(seeded(i + 160) * 3),
 }));
 const DUST = Array.from({ length: 12 }, (_, i) => ({
-  x: 10 + seeded(i + 200) * 80,
-  y: 45 + seeded(i + 240) * 25,
-  delay: -seeded(i + 280) * 10,
-  dur: 9 + seeded(i + 320) * 6,
+  x: r1(10 + seeded(i + 200) * 80),
+  y: r1(45 + seeded(i + 240) * 25),
+  delay: r1(-seeded(i + 280) * 10),
+  dur: r1(9 + seeded(i + 320) * 6),
 }));
 
 function cornerWeight(dx: number, dy: number): string {
@@ -277,7 +279,7 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
             <span
               key={i}
               className="cropify-pollen"
-              style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s`, width: d.size, height: d.size }}
+              style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s`, width: `${d.size}px`, height: `${d.size}px` }}
             />
           ))}
         </div>
