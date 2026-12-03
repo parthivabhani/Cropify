@@ -46,6 +46,8 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
   const dismissTimerRef = useRef<number | null>(null);
   const isBloomingRef = useRef(false);
   const userActiveRef = useRef(false);
+  const idleTimerRef = useRef<number | null>(null);
+  const spotRef = useRef<{ x: number; y: number } | null>(null);
   const [interacted, setInteracted] = useState(false);
   const [touchOnly, setTouchOnly] = useState(false);
   const onDismissRef = useRef(onDismiss);
@@ -67,6 +69,7 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
     root.style.setProperty("--cursor-y", `${clientY}px`);
     root.style.setProperty("--stage-x", `${stageX}px`);
     root.style.setProperty("--stage-y", `${stageY}px`);
+    spotRef.current = { x: stageX, y: stageY };
 
     const vw = Math.max(1, window.innerWidth);
     const vh = Math.max(1, window.innerHeight);
@@ -102,6 +105,12 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
       if (e.pointerType === "mouse" || e.pointerType === "pen") {
         userActiveRef.current = true;
         setInteracted(true);
+        // When the mouse rests, hand the land back to the self-demo.
+        if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = window.setTimeout(() => {
+          userActiveRef.current = false;
+          overlayRef.current?.setAttribute("data-pointer-active", "false");
+        }, 1400);
       }
       updatePointerCoordinates(e.clientX, e.clientY);
     },
@@ -119,6 +128,7 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
   const handlePointerLeave = useCallback(() => {
     if (isBlooming) return;
     userActiveRef.current = false; // let the self-demo take over again
+    if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
     const root = overlayRef.current;
     if (!root) return;
     root.setAttribute("data-revealing", "false");
@@ -164,28 +174,38 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
     }, 660);
   }, []);
 
-  // Self-demo: while nobody is steering (and always on touch screens), a soft spotlight
-  // wanders across the island so the barren-to-lush change is visible straight away.
+  // Self-demo: whenever nobody is steering (always on touch screens, and on laptops
+  // when the mouse rests or leaves), a soft spotlight wanders across the island so the
+  // barren-to-lush change keeps playing. It glides from wherever the cursor left off.
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setTouchOnly(!window.matchMedia("(hover: hover) and (pointer: fine)").matches);
     let frame = 0;
-    let start = 0;
+    let clock = 0; // seconds of demo time, paused while the user steers
+    let last = 0;
+    let waited = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
       const root = overlayRef.current;
       const artwork = artworkRef.current;
       if (!root || !artwork || isBloomingRef.current || userActiveRef.current) {
-        start = 0;
+        waited = 0;
         return;
       }
-      if (!start) start = now;
-      const t = (now - start) / 1000;
-      if (t < 0.9) return; // brief pause before the demo begins
+      waited += dt;
+      if (waited < 0.6) return; // brief pause before the demo picks up
+      clock += dt;
       const rect = artwork.getBoundingClientRect();
       // a slow figure-of-eight across the land, kept away from the edges
-      const x = rect.width * (0.5 + 0.3 * Math.sin(t * 0.42));
-      const y = rect.height * (0.54 + 0.1 * Math.sin(t * 0.84));
+      const tx = rect.width * (0.5 + 0.3 * Math.sin(clock * 0.42));
+      const ty = rect.height * (0.54 + 0.1 * Math.sin(clock * 0.84));
+      const cur = spotRef.current ?? { x: tx, y: ty };
+      const k = 1 - Math.exp(-dt * 2.2); // ease toward the path, no jumps
+      const x = cur.x + (tx - cur.x) * k;
+      const y = cur.y + (ty - cur.y) * k;
+      spotRef.current = { x, y };
       root.style.setProperty("--stage-x", `${x}px`);
       root.style.setProperty("--stage-y", `${y}px`);
       root.setAttribute("data-revealing", "true");
@@ -208,6 +228,7 @@ export function LandingOverlay({ onDismiss }: LandingOverlayProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       if (tiltResetTimerRef.current !== null) window.clearTimeout(tiltResetTimerRef.current);
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
       if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
       if (dismissTimerRef.current !== null) window.clearTimeout(dismissTimerRef.current);
     };
